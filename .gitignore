@@ -1,0 +1,6 @@
+.DS_Store
+node_modules/
+.phase2-data/
+*.db
+*.db-wal
+*.db-shm

@@ -1,0 +1,16 @@
+# HTTPS for the study. Caddy gets and renews the certificate (Let's Encrypt) by itself once DNS points here.
+# PHASE2_DOMAIN comes from /etc/phase2/env.
+{$PHASE2_DOMAIN} {
+	encode gzip
+	header {
+		-Server
+		Strict-Transport-Security "max-age=31536000"
+	}
+	request_body {
+		max_size 10MB
+	}
+	reverse_proxy 127.0.0.1:4824
+	log {
+		output discard
+	}
+}

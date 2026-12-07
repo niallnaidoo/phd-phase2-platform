@@ -1,0 +1,57 @@
+// Part A (6 Dec): the agreement signed before each round, the terms strip on every choice screen, and the end-of-session
+// performance review. Pure. Nothing here reads a hidden rating: the review takes the pay worked out elsewhere (the server's,
+// on the live page), and its bands are labels only, never used in any pay figure.
+import { REWARD, PAY, SET } from './config.js';
+import { ratingCentre } from './reward.js';
+
+// rand as the pages write it (ui/core.js), here so the engine has no page code in it
+export const money = (cents, always = false) => { const s = Math.abs(cents), w = Math.floor(s / 100).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' '), c = s % 100; return (cents < 0 ? '−' : '') + 'R' + w + (c || always ? '.' + String(c).padStart(2, '0') : ''); };
+
+// How much more ready technology pays this round, in a word: nothing at 0 per cent, a lot at three quarters of the
+// study's top weight or more, some in between (the same words as the round-check answers).
+export const strength = (study, weight) => (weight <= 0 ? 'nothing' : weight / Math.max(...study.weights) >= 0.75 ? 'a lot' : 'some');
+export const STRENGTHS = ['nothing', 'some', 'a lot'];
+
+// One line per pay term. word: what the line says; choices: what the participant picks from to confirm it (the word is
+// among them); rate: the one-sentence rand rate shown when the line is tapped, for this person's stratum.
+// Plain wording (7 Dec): say is the agreement sentence (lead, bold word, tail); q and labels are the check question and its
+// answers, in the same order as choices, so the stored answer (an index into choices) and its meaning are unchanged.
+const TR_SAY = { nothing: ['A more ready technology adds ', 'nothing', ' to your pay this round.'], some: ['A more ready technology adds ', 'some', ' pay.'], 'a lot': ['A more ready technology adds ', 'a lot', ' of pay.'] };
+export function agreementLines(study, arm, stratum, weight) {
+  const sc = PAY[stratum].scale / 100;
+  const trRate = Math.round(REWARD.trPerLevel * weight / 100 * sc), cRate = Math.round(REWARD.costPer10k * 10 * sc), hRate = Math.round(REWARD.hsvPerPoint * sc);
+  const L = [
+    { k: 'tr', name: 'More ready technology', word: strength(study, weight), choices: STRENGTHS, say: TR_SAY[strength(study, weight)], q: 'How much does a more ready technology add to your pay this round?', labels: ['Nothing', 'Some', 'A lot'], rate: weight ? `Each level of technical readiness above ${REWARD.trFrom} adds ${money(trRate, true)} to your pay in this round.` : 'Technical readiness adds nothing to your pay in this round.' },
+    { k: 'cost', name: 'Money spent', word: 'costs you', choices: ['costs you', 'nothing', 'pays you'], say: ['Money spent ', 'lowers', ' your pay.'], q: 'What does money spent do to your pay?', labels: ['Lowers it', 'Nothing', 'Raises it'], rate: `Each R100 000 of cost to the next milestone takes ${money(cRate, true)} off your pay.` },
+  ];
+  if (arm === 'rewarded') L.push({ k: 'hsv', name: 'Expert panel score', word: 'adds or takes', locked: true, note: 'opened at the end', choices: ['adds or takes', 'nothing'], say: ['The expert panel\u2019s score ', 'can raise or lower', ' your pay. You see it at the end.'], q: 'Can the expert panel\u2019s score change your pay?', labels: ['Yes, up or down', 'No'], rate: `Each point of the expert panel score above ${ratingCentre(weight)} adds ${money(hRate, true)}, and each point below takes ${money(hRate, true)}. You see the total at the end.` });
+  return L;
+}
+
+// The strip on every choice screen: three chips at most, no rand, no totals. Within an arm only the readiness word changes.
+export function stripChips(study, arm, weight) {
+  return [{ k: 'tr', text: `Ready: ${strength(study, weight)}` }, { k: 'cost', text: 'Spend: costs' }, ...(arm === 'rewarded' ? [{ k: 'hsv', text: 'Panel', locked: true }] : [])];
+}
+
+// Bands: where a pay term's session total sits against careful choosers (settings expected.bands, made by tools/calibrate.mjs).
+export const BANDS = ['below', 'meets', 'exceeds'];
+export function bandFor(studyId, arm, term, cents, scale = 100) {
+  const b = SET.expected?.bands?.[studyId]?.[arm]?.[term];
+  if (!b) return '';
+  const x = cents * 100 / scale;
+  return x < b[0] ? 'below' : x > b[1] ? 'exceeds' : 'meets';
+}
+
+// The review: one row per term (what was achieved, a band, the rand earned), then fixed pay, performance pay and total.
+// pay: payout() as the server or the reviewer page worked it out; profiles: what was advanced (visible attributes only).
+export function reviewRows(studyId, arm, stratum, pay, advanced) {
+  const scale = PAY[stratum].scale, paid = advanced.filter((p) => p), n = paid.length;
+  const sum = (k) => pay.blocks.reduce((s, b) => s + (b[k] || 0), 0);
+  const rows = [
+    { k: 'tr', name: 'Technical readiness', achieved: n ? `${n} technologies taken forward, average readiness level ${(paid.reduce((s, p) => s + p.tr, 0) / n).toFixed(1)}` : 'None taken forward', amount: sum('tr') },
+    { k: 'cost', name: 'Money spent', achieved: `${money(paid.reduce((s, p) => s + p.cost, 0) * 100)} committed to next milestones`, amount: sum('cost') },
+  ];
+  if (arm === 'rewarded') rows.push({ k: 'hsv', name: 'Expert panel report', achieved: pay.ratingMean != null ? `Average expert panel score ${(pay.ratingMean / 100).toFixed(1)} out of 10` : 'Expert panel scores', amount: sum('hsv'), last: true });
+  for (const r of rows) r.band = bandFor(studyId, arm, r.k, r.amount, scale);
+  return { rows, start: sum('base'), fixed: pay.honorarium, perf: pay.perf, total: pay.total, floorUsed: !!pay.floorUsed, draw: pay.draw || null };
+}

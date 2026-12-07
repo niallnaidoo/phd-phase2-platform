@@ -1,0 +1,12 @@
+{
+ "placeholder": true,
+ "note": "PLACEHOLDER next steps until Phase 1 confirms them. Six steps, one for technical readiness and one for each of the five value criteria. Every criterion exactly once. The list is the same on every turn and never depends on the technology's levels; its order is shuffled once for each person. Wording from the 6 Dec case wording review.",
+ "steps": [
+  { "id": "tr", "text": "Build and test further", "criterion": "tr" },
+  { "id": "stakeholder", "text": "Talk to users and funders", "criterion": "stakeholder" },
+  { "id": "resource", "text": "Assign people and budget to value work", "criterion": "resource" },
+  { "id": "regulatory", "text": "Map the approval route", "criterion": "regulatory" },
+  { "id": "evidence", "text": "Estimate costs and benefits", "criterion": "evidence" },
+  { "id": "fit", "text": "Check the need and clinic adoption", "criterion": "fit" }
+ ]
+}

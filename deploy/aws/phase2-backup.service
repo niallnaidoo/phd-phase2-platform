@@ -1,0 +1,15 @@
+[Unit]
+Description=Phase 2 nightly backup of the study database to S3 (encrypted)
+
+[Service]
+Type=oneshot
+User=phase2
+Group=phase2
+EnvironmentFile=/etc/phase2/env
+WorkingDirectory=/opt/phase2/current
+ExecStart=/bin/bash /opt/phase2/current/deploy/aws/backup.sh
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/phase2
+UMask=0077

@@ -1,0 +1,286 @@
+{
+ "_about": "Every pay rate, weight, floor and base amount lives here, plus the switches for the participant experience. Edit this file and rebuild; no code change is needed. Money is in cents: 25000 = R250.",
+ "placeholder": true,
+ "_placeholder": "All rand rates below are PLACEHOLDERS until thesis amendment A1 is agreed and the pilot is run.",
+ "seed": "phase2-prototype-2026-12-02",
+ "reward": {
+  "trPerLevel": 360,
+  "_trPerLevel": "Cents per readiness level above trFrom, at a weight of 100 per cent",
+  "trFrom": 3,
+  "hsvPerPoint": 540,
+  "_hsvPerPoint": "Cents per point of the hidden expert rating above or below hsvFrom, rewarded arm only. Raised from 180 to 540 (Part B, 6 Dec) so the rewarded arm has a real pull. PLACEHOLDER.",
+  "hsvFrom": {
+   "0": 5.46,
+   "45": 5.42,
+   "90": 5.33
+  },
+  "_hsvFrom": "Centre of the expert rating for each round (rewarded arm). It pays above the centre and takes below it. Set by tools/calibrate.mjs so a careful chooser earns the same on average in both arms (F1, 6 Dec). Shown to participants on the round screen.",
+  "costPer10k": 27,
+  "_costPer10k": "Cents taken off per R10 000 of cost to the next milestone, the same in every block and arm",
+  "_rebalanced": "5 Dec, after the cash bonus was removed: readiness, expert-rating and cost rates all raised by the same 12.5 per cent (320, 160, 24 to 360, 180, 27), so their ratios are unchanged and choices still move pay. Performance amounts set so typical pay stays about where it was (2a managers R658, students R533, 2b R777) and no round can take money away. PLACEHOLDER until ethics. Performance amounts then set to the Final Research Proposal figures (R250 expected) on 5 Dec."
+ },
+ "_expected": "Made by tools/calibrate.mjs; do not edit by hand. Mean readiness + cost pay per paid choice, cents at full rates, for a careful chooser, by study and round. Each round starts at (performance amount / rounds) minus this times the paid choices in the round, so expected pay is equal across rounds (Submission 4, s3.5.3). Rerun after the pilot, or after any change to rates, levels or the design.",
+ "expected": {
+  "source": "simulated careful choosers, 2000 per study, contract and attention worlds half each",
+  "made": "2026-12-06",
+  "seed": "phase2-prototype-2026-12-02",
+  "sessions": 4000,
+  "2a": {
+   "0": -485.65,
+   "45": -183.71,
+   "90": 179.53
+  },
+  "2b": {
+   "0": -487.59,
+   "90": 202.41
+  },
+  "bands": {
+   "2a": {
+    "unrewarded": {
+     "tr": [
+      16524,
+      17658
+     ],
+     "cost": [
+      -25650,
+      -24030
+     ]
+    },
+    "rewarded": {
+     "tr": [
+      16200,
+      17496
+     ],
+     "cost": [
+      -26460,
+      -24840
+     ],
+     "hsv": [
+      -663,
+      2552
+     ]
+    }
+   },
+   "2b": {
+    "unrewarded": {
+     "tr": [
+      8424,
+      9072
+     ],
+     "cost": [
+      -12690,
+      -11610
+     ]
+    }
+   }
+  },
+  "_bands": "Review bands (Part A5): [25th, 75th percentile] of careful choosers’ session totals per pay term, cents at full rates, by study and arm. Labels only.",
+  "_check": {
+   "2a 0%": "careful choosers pick an average rating of 5.51; readiness + cost pay -485.65c unrewarded, -513.34c rewarded per choice; centre 5.459",
+   "2a 45%": "careful choosers pick an average rating of 5.46; readiness + cost pay -183.71c unrewarded, -202.59c rewarded per choice; centre 5.425",
+   "2a 90%": "careful choosers pick an average rating of 5.35; readiness + cost pay 179.53c unrewarded, 167.21c rewarded per choice; centre 5.329"
+  }
+ },
+ "pay": {
+  "_about": "base: fixed amount for finishing. perf: average performance amount. scale: per cent of the full rates",
+  "A": {
+   "base": 25000,
+   "perf": 25000,
+   "scale": 100,
+   "_note": "Final Research Proposal, App. 9.5: R250 base plus a performance component with an expected value of R250. PLACEHOLDER until ethics."
+  },
+  "B": {
+   "base": 25000,
+   "perf": 25000,
+   "scale": 100,
+   "_note": "Final Research Proposal, App. 9.5: R250 base plus a performance component with an expected value of R250. PLACEHOLDER until ethics."
+  },
+  "C": {
+   "base": 12500,
+   "perf": 12500,
+   "scale": 50,
+   "_note": "D1 (Niall, 5 Dec): follow the Final Research Proposal (App. 9.5): students R250 in total, R125 fixed plus about R125 performance, at half the managers’ rates (\"stakes are higher for the professional and manager strata than for students\"). Reward arms still get identical numbers within a stratum; stratum is a moderator. PLACEHOLDER until ethics."
+  },
+  "P": {
+   "base": 50000,
+   "perf": 25000,
+   "scale": 100,
+   "_note": "Final Research Proposal, App. 9.5: R500 base plus a performance component with an expected value of R250, on the same terms as Stratum A. PLACEHOLDER until ethics."
+  }
+ },
+ "perfFloor": 0,
+ "_perfFloor": "The least performance amount anyone is paid, in cents. Nobody earns less than the base.",
+ "payRule": "full",
+ "_payRule": "'full' (everyone paid on every round) or 'draw' if funding falls short: Strata B and C are then paid under the random-incentive rule (drawStrata). Set before fieldwork starts; the server applies it to everyone.",
+ "drawTimes": 3,
+ "_drawTimes": "Random-draw rule: one of six cells is paid this many times over (amendment A5)",
+ "drawStrata": [
+  "B",
+  "C"
+ ],
+ "_drawStrata": "Final Research Proposal, App. 9.5: should funding fall short, Strata B and C are paid under the random-incentive rule (one block in six drawn, paid three times). Stratum A and practitioners are always paid in full.",
+ "studies": {
+  "2a": {
+   "id": "2a",
+   "name": "Study 2a",
+   "weights": [
+    0,
+    45,
+    90
+   ],
+   "perCell": 8,
+   "arms": [
+    "rewarded",
+    "unrewarded"
+   ],
+   "strata": [
+    "A",
+    "B",
+    "C"
+   ],
+   "checkPositions": [
+    5,
+    12,
+    8
+   ],
+   "sets": 6,
+   "_method": "Final Research Proposal (23 Nov 2026), s5.3.1 and App. 9.11: reward weight on readiness at 0, 45 and 90 per cent, within person, random block order; 3 x 2 x 2, six within-person cells of eight tasks, 48 tasks; strata A, B, C; reward arm randomised within stratum."
+  },
+  "2b": {
+   "id": "2b",
+   "name": "Study 2b",
+   "weights": [
+    0,
+    90
+   ],
+   "perCell": 6,
+   "arms": [
+    "unrewarded"
+   ],
+   "strata": [
+    "P"
+   ],
+   "checkPositions": [
+    4,
+    8
+   ],
+   "sets": 4,
+   "_method": "Final Research Proposal, App. 9.11: 0 and 90 per cent crossed with scored and narrative presentation, six tasks per cell (24 tasks), unrewarded arm only, performance on readiness on the same terms as Stratum A; closes with UHIRL face-validity and usability items. About 25 minutes."
+  }
+ },
+ "quota": {
+  "_about": "Final Research Proposal, Table 3 and App. 9.5: 300 completers, 150 per reward arm, pre-registered minimum 250. A 50 to 60, B about 140 (at least 100), C capped at 100 so at least two thirds are practising decision-makers.",
+  "_enforced": "The server turns people away at screening once finished plus still-working people reach cap, or target where no cap is given (A 60, B 140, C 100). Study 2b has no quota here: its size is set by the invitations sent. A place held past sessionExpiryHours is freed.",
+  "A": {
+   "target": 60,
+   "floor": 50,
+   "label": "Technology transfer and innovation-support professionals"
+  },
+  "B": {
+   "target": 140,
+   "floor": 100,
+   "label": "Managers on multi-metric performance contracts"
+  },
+  "C": {
+   "target": 100,
+   "cap": 100,
+   "label": "MBA and postgraduate diploma students"
+  }
+ },
+ "sessionExpiryHours": 72,
+ "_sessionExpiryHours": "PLACEHOLDER. A held Stratum C place is released when a session is this old and unfinished (C11)",
+ "maxWordsPerText": 25,
+ "bankMode": "agreement",
+ "_bankMode": "Part A (6 Dec): agreement, the default. Before each round the participant confirms and signs an agreement (one line per pay term, a strength word, the rand rate on tap); a terms strip with no figures sits above every choice screen; a portfolio shelf replaces the bank and tray; earnings are shown once, in the performance review at the end. With agreement on, the readiness pay cue, pay on the buttons and the mirror at breaks are forced off (engine/config.js). The old modes (round, choice, off) stay in the code, unused.",
+ "agreementReview": "end",
+ "_agreementReview": "end (default): the performance review comes once, after the session. round: also a review of each finished round at the break, pilot only (ignored in the main study).",
+ "shelfTiles": "kind",
+ "_shelfTiles": "Portfolio shelf tiles: kind (the technology’s picture, named by its kind) or plain (numbered tiles). No scores, readiness, cost or budget on a tile.",
+ "reflectEvery": 1,
+ "_reflectEvery": "The reflect card (next phase, ticks, 1 to 10 numbers) opens after Lock in on one turn in N. 1 = every turn (Niall, 6 Dec: next phase is needed for the decision-making information on every turn; was 4 from 5 Dec). Adds about 9 minutes to Study 2a and 4.5 to 2b on current guesses; the pilot times it. Practice always shows it.",
+ "nextFor": "advanced",
+ "_nextFor": "Next phase card (6 Dec): advanced = the card asks about the technology taken forward only; both = the earlier card, next steps for each profile. Kept in the code, off by default.",
+ "nextPhaseDetailEvery": 4,
+ "_nextPhaseDetailEvery": "Next phase card (6 Dec, settled): next steps on every turn; target readiness level and \"will it get there\" on one turn in N only (turns 4, 8, 12 and 16 of each round in Study 2a; 4, 8 and 12 in 2b), the same turns as the quarter rating turns. 1 = on every turn. Practice turns show the full card.",
+ "look": "gsb",
+ "_look": "'gsb' or 'plain'. Design review item 6 (5 Dec): GSB look; ask for UCT logo permission with the ethics application, and switch to 'plain' if it is not granted.",
+ "pilot": {
+  "split": false,
+  "_split": "Pilot only (Move E). Design review item 6 (5 Dec): OFF. The pilot runs the full version only, so its comparisons with the main study stay clean; the lean version is kept as a fallback if the pilot shows sessions too long. When true, each person is assigned by chance to full or lean, and the export records which.",
+  "money": false,
+  "_money": "D5 (Niall, 5 Dec): OFF. The pilot runs the main design, as the Final Research Proposal requires (duration, comprehension, floor and ceiling effects). The money features stay in the code, switched off.",
+  "tools": false,
+  "_tools": "D5: OFF, same reason."
+ },
+ "speech": {
+  "engine": "local",
+  "model": "base.en",
+  "_engine": "Design review item 6 (5 Dec): 'local'. Speech is turned into text on the study's own server with Whisper; nothing leaves it (risk E1, POPIA). Check accuracy on South African accents in the pilot. 'elevenlabs' only with a zero-retention account and a consent line saying voice goes abroad."
+ },
+ "toolsBefore": false,
+ "_toolsBefore": "D2 (Niall, 5 Dec, compliance check): OFF. Ticks and 1 to 10 numbers appear only on the reflect card after Lock in (one turn in reflectEvery). Scoring narrative rows while choosing would let people build their own score sheet and shrink the scored-narrative difference in assessment cost that PM-b and PM-c test (Final Research Proposal: \"only the cost of assessing it differs\"). The participant build refuses to run with toolsBefore, toolsOnOpen or pilot.tools on (tools/guard.mjs).",
+ "toolsOnOpen": false,
+ "_toolsOnOpen": "Only used when toolsBefore is on. OFF.",
+ "payPerProfile": false,
+ "_payPerProfile": "EXTENSION. true: each Advance button shows what that profile pays the person (readiness, bonus, cost). OFF in the main study (item 2, 5 Dec): the buttons do the pay sum for people, which changes how hard reward is to see. ON in the pilot. The sealed expert rating is never shown.",
+ "budget": 1000000,
+ "_budget": "Rand. The budget for one project. The cost to the next milestone is also shown as a share of it. PLACEHOLDER.",
+ "mirror": "end",
+ "instrumentTest": false,
+ "_instrumentTest": "OFF (compliance check, 5 Dec): the current-practice vs UHIRL case test came from Submission 9, which the Final Research Proposal replaced. Kept in the code, not in the method.",
+ "_mirror": "EXTENSION. 'end': people see how they chose once, on the earnings page, after the last choice, so it cannot change their choices (item 2, 5 Dec). 'break': also at each break (pilot). 'off': never. Uses scored turns only, so it never tells them how they rated text.",
+ "_base": "Base design: Doctoral Board Proposal, Submission 9 (22 Aug 2026). Study 2a: 4 reward levels x 12 tasks, 40 to 60 proxy participants. Study 2b: 2 levels x 8 tasks, then the instrument test. Extensions are switches below; with all of them off the platform runs Submission 9 as approved.",
+ "textTurns": true,
+ "_textTurns": "CORE (Final Research Proposal: presentation factor, within person). Half the tasks in each block show the five dimensions as ready-made scores, half as narrative in panels people open. Keep on.",
+ "hsvArm": true,
+ "_hsvArm": "CORE (Final Research Proposal: health system value rewarded or not, between people, randomised within stratum). Keep on.",
+ "ratingSplit": "pilot",
+ "_ratingSplit": "Rating frequency split (Niall, 6 Dec): off, pilot or main. When active, each matched pair is assigned by chance (shuffled blocks of two pairs, seeded) to every (ratings and ticks on the after-Lock-in card on every turn) or quarter (on turns 4, 8, 12 and 16 of each round only; next steps still every turn). pilot = active in the pilot only; main = active in the pilot and the main study. Practice always shows the full card. Measures whether frequent rating changes later choices.",
+ "vizSplit": "pilot",
+ "_vizSplit": "Visual form split (6 Dec, settled): off, pilot or main. When active, each matched pair is assigned to radar or bars for scored turns, in seeded blocks of two pairs, balanced within stratum and arm and crossed with the rating frequency split. bars = each score as a number with a single-colour bar on the fixed scale, no radar anywhere for that person. Inactive: everyone gets radar. The exit module keeps its three forms.",
+ "exitModule": true,
+ "_exitModule": "Exit module, 'Looking back at your decisions' (Niall, 6 Dec). Unpaid and exploratory. After the last paid choice, the recovery task and the importance ranking (and before the Study 2b face-validity items and earnings), it returns to the person's own advanced technologies: a timed reading question (which area is weakest), a baseline decision (take forward, hold or stop in your own office), and two scenarios that each weaken one criterion (continue, hold or stop). Cases are picked on the server from on-screen scores only, never the sealed rating. Each case is drawn in one of three visual forms (radar, numbers and bars, maturity ladder) by a seeded Latin square; scenarios rotate so all seven are used equally. Ends with a preference page: case A in all three forms side by side. No feedback, no pay. About 4 minutes in 2a and 3 in 2b; exit_ms gives the real figure.",
+ "exit": {
+  "cases": {
+   "2a": 3,
+   "2b": 2
+  },
+  "passedOver": false
+ },
+ "_exit": "cases: how many advanced technologies each study returns to (A highest value average, B lowest, C in 2a: readiness 5 or 6 with the lowest average). passedOver: OFF by default (Niall did not say); when true, adds one technology the person did not advance (highest value average) and asks what would have made them take it forward.",
+ "fieldworkClosed": false,
+ "_fieldworkClosed": "Decision paths (exploratory, 6 Dec) open on pilot data at any time and on main-study data only once this is true. Set it when fieldwork closes; the change is logged like any setup change.",
+ "contractCard": true,
+ "_contractCard": "Pay rule strip above the board on every paid turn (Niall, 6 Dec): words and bars, no figures; strength words nothing / some / a lot match the round-check answers; tapping a line shows its exact rate and is logged ('pay rule read'). Same strip in every round; the expert panel line only in the rewarded arm, as on the round introduction. Exact rates stay on the round introduction. If the pilot shows people misjudging the rule, add the rand amount to each line.",
+ "trCue": false,
+ "_trCue": "EXTENSION (money against merit). The readiness row shows what readiness pays in the round. OFF in the main study (item 2, 5 Dec): it only shows in paid rounds, so it would change salience with the reward level. ON in the pilot.",
+ "moneyAttr": false,
+ "_moneyAttr": "REMOVED (Niall, 5 Dec): off in the main study and the pilot. The cash bonus to the person is not in Submission 9, adds a second money pull in the 0 per cent baseline round, and may raise ethics questions. The code stays behind this switch but should stay off.",
+ "budgetVaries": true,
+ "_budgetVaries": "ON again (Niall, 6 Dec): each project has its own budget, and the cost row shows the cost to the next milestone in rand and as a share of that budget. Niall needs this for the decision-making information. D3 (5 Dec, off) is reversed: the method text changes instead of the platform (see ../Phase 2 method text changes.md). Pay and willingness to pay are still in rand of cost, so the numeraire is unchanged. Since 6 Dec (budget as context) the budget is one per pair at two levels: see budgetScope.",
+ "levels": {
+  "_about": "Levels for the two extra attributes, set independently of the others in the design. Bonus in cents, budget in rand. PLACEHOLDERS.",
+  "bonus": [
+   0,
+   300,
+   600,
+   900
+  ],
+  "budget": [
+   500000,
+   2000000
+  ],
+  "_budget": "Two levels, tight and ample (Niall, 6 Dec, budget as context). PLACEHOLDERS until Phase 1."
+ },
+ "budgetScope": "pair",
+ "_budgetScope": "Budget as context (Niall, 6 Dec). pair: the budget is a setting of each turn, the same for both technologies in the pair, one of the two levels in levels.budget, dealt after the design is built so each set of eight pairs has four of each (three of each in the six pairs Study 2b uses), balanced against readiness, cost and the five value criteria. The board shows it once per turn. profile: the old behaviour, budget as one more attribute of each profile. Checks and practice use budget. Pay uses rand cost only.",
+ "budgetLabels": {
+  "500000": "tight",
+  "2000000": "ample"
+ },
+ "_budgetLabels": "Export labels for budget_level. Never shown to participants.",
+ "phase": "main",
+ "_phase": "'main' or 'pilot'. Decision 5 Dec (design review item 2): the main study keeps the screen the same at every reward level. In the pilot, pilot.money turns the money features on (trCue, payPerProfile, and mirror at each break). The reviewer bar's Phase switch overrides this on one computer.",
+ "viewsPage": true,
+ "_viewsPage": "Study 2b. ON (Final Research Proposal, App. 9.11): the session closes with face-validity and usability items on the UHIRL as presented in the scored tasks, which feed Delphi Round 1."
+}

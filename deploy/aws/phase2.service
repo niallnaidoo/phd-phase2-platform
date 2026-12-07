@@ -1,0 +1,26 @@
+[Unit]
+Description=Phase 2 study server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=phase2
+Group=phase2
+EnvironmentFile=/etc/phase2/env
+WorkingDirectory=/opt/phase2/current
+ExecStart=/usr/local/bin/node --disable-warning=ExperimentalWarning server/server.mjs
+Restart=always
+RestartSec=3
+# Locked down: the study can write only to its data folder; Whisper's temporary audio stays in a private /tmp.
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/phase2
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

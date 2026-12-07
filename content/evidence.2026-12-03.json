@@ -1,0 +1,261 @@
+{
+ "placeholder": true,
+ "note": "PLACEHOLDER texts written for the prototype. Replace with Phase 1 output. Each text gives three facts in this order. At most 25 words per text and no digits; the platform refuses a file that breaks either rule.",
+ "labels": [
+  "Done",
+  "Status",
+  "Missing"
+ ],
+ "texts": {
+  "stakeholder": {
+   "2": [
+    [
+     "Inventors discussed it among themselves only.",
+     "Not started and no date set.",
+     "Views of clinicians, patients, payers and regulators."
+    ],
+    [
+     "It was shared at a departmental seminar.",
+     "Not started, planned for next year.",
+     "Any contact with users, payers or regulators."
+    ]
+   ],
+   "4": [
+    [
+     "A clinician colleague gave informal comments.",
+     "Not started, planned for next year.",
+     "Views of patients, payers and the regulator."
+    ],
+    [
+     "Some nurses at a hospital were asked.",
+     "Not started and no date set.",
+     "Follow-up, and views of payers and regulators."
+    ]
+   ],
+   "6": [
+    [
+     "Clinicians and patients were interviewed.",
+     "In progress since early this year.",
+     "A reply from a payer, and regulator views."
+    ],
+    [
+     "A clinician group meets and shapes the product.",
+     "All completed earlier this year.",
+     "First contact with payers and the regulator."
+    ]
+   ],
+   "8": [
+    [
+     "Clinicians, patients, payers and regulators set requirements.",
+     "All completed earlier this year.",
+     "Only a last check of the requirements."
+    ],
+    [
+     "An advisory panel of users signed it off.",
+     "In progress since early this year.",
+     "Only the last report back to them."
+    ]
+   ]
+  },
+  "resource": {
+   "2": [
+    [
+     "Funds cover laboratory work only.",
+     "Not started and no date set.",
+     "Staff, budget and plan for showing value."
+    ],
+    [
+     "The plan covers engineering work only.",
+     "Not started, planned for next year.",
+     "A person, money and timetable for value."
+    ]
+   ],
+   "4": [
+    [
+     "A student was named to help.",
+     "Not started, planned for next year.",
+     "A budget, an expert and protected time."
+    ],
+    [
+     "A small sum could be moved across.",
+     "Not started and no date set.",
+     "Formal agreement, an expert and staff time."
+    ]
+   ],
+   "6": [
+    [
+     "An adviser and part funding are agreed.",
+     "In progress since early this year.",
+     "Access to the data the study needs."
+    ],
+    [
+     "A part-time researcher and money are committed.",
+     "All completed earlier this year.",
+     "A link to the technical milestones."
+    ]
+   ],
+   "8": [
+    [
+     "A funded study and health economist are in place.",
+     "All completed earlier this year.",
+     "Only the last transfer of data."
+    ],
+    [
+     "Staff, money and a partner unit are committed.",
+     "In progress since early this year.",
+     "Only the last part of the report."
+    ]
+   ]
+  },
+  "regulatory": {
+   "2": [
+    [
+     "Product class and rules were not looked at.",
+     "Not started and no date set.",
+     "An approval route and answers on ethics."
+    ],
+    [
+     "Approval was left for a future owner.",
+     "Not started, planned for next year.",
+     "An approval route and any ethics review."
+    ]
+   ],
+   "4": [
+    [
+     "The likely product class was looked up.",
+     "Not started, planned for next year.",
+     "A clear route, and ethics beyond the laboratory."
+    ],
+    [
+     "Guidance was read and questions were noted.",
+     "Not started and no date set.",
+     "Answers on consent, data and approval route."
+    ]
+   ],
+   "6": [
+    [
+     "The approval route is known and listed.",
+     "In progress since early this year.",
+     "The decision on ethics for patient studies."
+    ],
+    [
+     "An adviser mapped the approval route.",
+     "All completed earlier this year.",
+     "An answer to the question on data sharing."
+    ]
+   ],
+   "8": [
+    [
+     "Regulator advice was received and ethics approved.",
+     "All completed earlier this year.",
+     "Only the last parts of the file."
+    ],
+    [
+     "Product class and ethical questions are settled.",
+     "In progress since early this year.",
+     "Only the last pages of the technical file."
+    ]
+   ]
+  },
+  "evidence": {
+   "2": [
+    [
+     "The team believes it saves money.",
+     "Not started and no date set.",
+     "Any estimate, and the cost of current care."
+    ],
+    [
+     "Current care was not looked at.",
+     "Not started, planned for next year.",
+     "The price, likely benefit and who gains."
+    ]
+   ],
+   "4": [
+    [
+     "A rough comparison suggests a possible saving.",
+     "Not started, planned for next year.",
+     "An outside check of the team’s assumptions."
+    ],
+    [
+     "A similar approach elsewhere gave better outcomes.",
+     "Not started and no date set.",
+     "Local costs, and whether the price is fair."
+    ]
+   ],
+   "6": [
+    [
+     "An early model suggests fair value.",
+     "In progress since early this year.",
+     "Proof it holds if fewer patients benefit."
+    ],
+    [
+     "Local costs and outcomes look promising.",
+     "All completed earlier this year.",
+     "The same result in a larger group."
+    ]
+   ],
+   "8": [
+    [
+     "A reviewed model shows good value throughout.",
+     "All completed earlier this year.",
+     "Only an update with the latest prices."
+    ],
+    [
+     "Local costs and outcomes agree after testing.",
+     "In progress since early this year.",
+     "Only the last write-up of the findings."
+    ]
+   ]
+  },
+  "fit": {
+   "2": [
+    [
+     "The condition is rare and current care works.",
+     "Not started and no date set.",
+     "Equipment and specialists in public hospitals."
+    ],
+    [
+     "It is unclear which local patients benefit.",
+     "Not started, planned for next year.",
+     "Staff and buildings able to use it."
+    ]
+   ],
+   "4": [
+    [
+     "It would help some patients in cities.",
+     "Not started, planned for next year.",
+     "Staff, training and equipment in most clinics."
+    ],
+    [
+     "The need is real but not a priority.",
+     "Not started and no date set.",
+     "A way for clinics to buy and maintain it."
+    ]
+   ],
+   "6": [
+    [
+     "The condition is common and hospitals can adopt it.",
+     "In progress since early this year.",
+     "Arrangements for maintenance and repair."
+    ],
+    [
+     "It fills a known gap in most hospitals.",
+     "All completed earlier this year.",
+     "Support for smaller clinics to adopt it."
+    ]
+   ],
+   "8": [
+    [
+     "It meets a national priority and clinics can use it.",
+     "All completed earlier this year.",
+     "Only the last dates for the roll-out."
+    ],
+    [
+     "Rural clinics used it without outside help.",
+     "In progress since early this year.",
+     "Only the last part of the supply plan."
+    ]
+   ]
+  }
+ }
+}

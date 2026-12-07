@@ -1,0 +1,176 @@
+{
+ "placeholder": true,
+ "_about": "Words that ethics will set: consent text, ethics reference, contact, information sheet version and the payment form. Edit here and rebuild; no code change is needed. Set placeholder to false once every item is final; the participant build warns while it is true. In the consent text, {base} is the fixed amount for this study, {baseStudents} the student amount, {bonus} and {bonusStudents} the average bonus and {minutes} the length. A section with a 'when' shows only then: 'studentsNote' in Study 2a, 'voice' when voice is on, 'voiceLocal' or 'voiceAbroad' by speech engine.",
+ "infoSheetVersion": "0 (placeholder)",
+ "ethicsReference": "to be issued",
+ "contact": "to be added",
+ "studyName": "Technology Decisions Study",
+ "length": {
+  "2a": "under an hour",
+  "2b": "about 25 minutes"
+ },
+ "consent": [
+  {
+   "h": "What this is",
+   "p": "A study of how people choose between new health technologies. You read short profiles and choose one of each pair. A few turns are unpaid checks; they are not marked. After the paid tasks come a few unpaid questions."
+  },
+  {
+   "h": "How long it takes",
+   "p": "{minutes}, in one sitting or with breaks."
+  },
+  {
+   "h": "How you are paid",
+   "p": "You get a fixed amount of {base} for finishing, plus a bonus that depends on your choices. The bonus is about {bonus} on average. You can never earn less than the fixed amount. Before each round you sign a short agreement that sets out what that round pays for. You see what you earned once, in a review at the end."
+  },
+  {
+   "h": "How you are paid, students",
+   "when": "studentsNote",
+   "p": "Students get a fixed amount of {baseStudents} for finishing, plus a bonus of about {bonusStudents} on average. Taking part, or not, has no bearing on any course, mark or assessment."
+  },
+  {
+   "h": "The two pay rules",
+   "p": "There are two groups in the wider study, and a computer assigns people by chance. In one group, part of the bonus also depends on a rating by an expert panel that you will not see while you choose. In the other group it does not. On average the bonus is the same in both groups. Your exact rule is in the agreement you sign before each round."
+  },
+  {
+   "h": "Speaking instead of typing",
+   "when": "voiceLocal",
+   "p": "Some questions let you speak your answer. If you choose to, your voice is turned into text on the study’s own computer in South Africa and is not sent to any other company. The recording is deleted as soon as the text is made. You can always type."
+  },
+  {
+   "h": "Speaking instead of typing",
+   "when": "voiceAbroad",
+   "p": "Some questions let you speak your answer. If you choose to, your voice is sent to ElevenLabs, a company outside South Africa, which turns it into text. The study does not keep the recording. You can always type."
+  },
+  {
+   "h": "Your choice",
+   "p": "Taking part is voluntary. You can stop at any time with one click. Taking part, or not, has no effect on any business or study relationship."
+  },
+  {
+   "h": "Your privacy",
+   "p": "Your answers carry a random code and no name. Your payment details are kept in a separate place and deleted once you are paid."
+  }
+ ],
+ "payment": {
+  "_about": "PLACEHOLDER until the payment method is agreed with GSB finance (EFT is assumed). Each field: id, label, kind (text, digits, choice, email), max length, required. The server checks the same rules.",
+  "intro": "These details go to a separate, locked store, apart from your answers. They are deleted once you are paid.",
+  "fields": [
+   {
+    "id": "holder",
+    "label": "Account holder",
+    "kind": "text",
+    "max": 80,
+    "required": true
+   },
+   {
+    "id": "bank",
+    "label": "Bank",
+    "kind": "choice",
+    "options": [
+     "ABSA",
+     "African Bank",
+     "Capitec",
+     "Discovery Bank",
+     "FNB",
+     "Investec",
+     "Nedbank",
+     "Standard Bank",
+     "TymeBank",
+     "Other"
+    ],
+    "required": true
+   },
+   {
+    "id": "branch",
+    "label": "Branch code",
+    "kind": "digits",
+    "min": 6,
+    "max": 6,
+    "required": true
+   },
+   {
+    "id": "account",
+    "label": "Account number",
+    "kind": "digits",
+    "min": 6,
+    "max": 16,
+    "required": true
+   },
+   {
+    "id": "type",
+    "label": "Account type",
+    "kind": "choice",
+    "options": [
+     "Cheque or current",
+     "Savings"
+    ],
+    "required": true
+   },
+   {
+    "id": "email",
+    "label": "Email for the proof of payment (optional)",
+    "kind": "email",
+    "max": 120,
+    "required": false
+   }
+  ]
+ },
+ "_ranking": "Importance ranking page (6 Dec): after the last paid choice and the recovery task, before earnings. items: one label per criterion; budget shows only when budgets vary.",
+ "ranking": {
+  "title": "What mattered most",
+  "question": "Rank these by how much they mattered to your decisions.",
+  "help": "Choose them in order, from what mattered most to what mattered least. You can move an item or take it out before you continue.",
+  "toRank": "Not yet ranked",
+  "yourRanking": "Your ranking, most important first",
+  "empty": "Nothing ranked yet.",
+  "allRanked": "Everything is ranked.",
+  "incomplete": "Please rank every item to continue.",
+  "items": {
+   "tr": "Technical readiness",
+   "stakeholder": "Stakeholder engagement",
+   "resource": "Resource allocation",
+   "regulatory": "Regulatory and ethical readiness",
+   "evidence": "Evidence and economic value",
+   "fit": "Health-system and population fit",
+   "cost": "Cost to the next milestone",
+   "budget": "Project budget"
+  }
+ },
+ "exit": {
+  "title": "Looking back at your decisions",
+  "notPay": "These questions do not affect your pay.",
+  "intro": "We return to a few of the technologies you took forward. For each, read the scores, then say what you would do in your own office, and what you would do if something changed.",
+  "caseOf": "Technology {n} of {of}",
+  "youAdvanced": "You took this one forward in the choice rounds.",
+  "weakest": "Which area is weakest?",
+  "baseline": "In your own office, would you take this forward, hold it, or stop it?",
+  "baselineOpts": [
+   "Take it forward",
+   "Hold it",
+   "Stop it"
+  ],
+  "scenarioLead": "Now suppose this happens.",
+  "scenarioQ": "Would you continue, hold or stop?",
+  "scenarioOpts": [
+   "Continue",
+   "Hold",
+   "Stop"
+  ],
+  "finishCase": "Please answer each question on this page to continue.",
+  "passedTitle": "One you did not take forward",
+  "passedQ": "What would have made you take this one forward?",
+  "passedHelp": "Choose any that apply.",
+  "nothing": "Nothing",
+  "passedNeed": "Please choose at least one.",
+  "prefTitle": "Three ways to draw the scores",
+  "prefLead": "These are the scores of the first technology you looked back at, drawn three ways.",
+  "prefQ": "Which would you want in your office?",
+  "why": "Why?",
+  "option": "Option {n}",
+  "prefNeed": "Please choose one and say why in a few words.",
+  "forms": {
+   "radar": "Radar",
+   "bars": "Numbers and bars",
+   "ladder": "Maturity ladder"
+  }
+ }
+}

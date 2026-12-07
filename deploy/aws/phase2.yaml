@@ -1,0 +1,227 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  Phase 2 experiment platform. One small server in Cape Town (af-south-1) running the study, Whisper and Caddy (HTTPS),
+  with an encrypted disk and nightly encrypted backups of the study database to S3 in the same region.
+  Create this stack in af-south-1 only, so all data stays in South Africa (POPIA). Niall runs this; nothing is created until he does.
+
+Parameters:
+  DomainName:
+    Type: String
+    Description: The study's web address, e.g. study.example.co.za. Point its DNS A record at the ElasticIP output.
+    AllowedPattern: '^[a-z0-9.-]+$'
+  InstanceType:
+    Type: String
+    Default: t3.large
+    AllowedValues: [t3.medium, t3.large, t3.xlarge]
+    Description: t3.large (2 CPUs, 8 GB) runs the study plus Whisper with two recordings at a time. t3.medium (4 GB) only after a load test.
+  BackupRetentionDays:
+    Type: Number
+    Default: 1825
+    MinValue: 30
+    Description: Days a nightly backup is kept. Set to the retention period in the ethics approval (1825 = five years, a placeholder).
+  DiskGiB:
+    Type: Number
+    Default: 30
+    MinValue: 20
+
+Resources:
+  BackupKey:
+    Type: AWS::KMS::Key
+    Properties:
+      Description: Phase 2 backups and releases
+      EnableKeyRotation: true
+      KeyPolicy:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: AccountAdmins
+            Effect: Allow
+            Principal: { AWS: !Sub 'arn:aws:iam::${AWS::AccountId}:root' }
+            Action: 'kms:*'
+            Resource: '*'
+
+  Bucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: { SSEAlgorithm: 'aws:kms', KMSMasterKeyID: !GetAtt BackupKey.Arn }
+            BucketKeyEnabled: true
+      PublicAccessBlockConfiguration: { BlockPublicAcls: true, BlockPublicPolicy: true, IgnorePublicAcls: true, RestrictPublicBuckets: true }
+      OwnershipControls: { Rules: [{ ObjectOwnership: BucketOwnerEnforced }] }
+      VersioningConfiguration: { Status: Enabled }
+      LifecycleConfiguration:
+        Rules:
+          - Id: backups
+            Status: Enabled
+            Prefix: backups/
+            ExpirationInDays: !Ref BackupRetentionDays
+            NoncurrentVersionExpiration: { NoncurrentDays: 30 }
+          - Id: releases
+            Status: Enabled
+            Prefix: releases/
+            ExpirationInDays: 180
+            NoncurrentVersionExpiration: { NoncurrentDays: 7 }
+
+  BucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref Bucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: HttpsOnly
+            Effect: Deny
+            Principal: '*'
+            Action: 's3:*'
+            Resource: [!GetAtt Bucket.Arn, !Sub '${Bucket.Arn}/*']
+            Condition: { Bool: { 'aws:SecureTransport': 'false' } }
+
+  # The server may add backups and read releases. It cannot delete or overwrite old backups (versioning keeps them).
+  ServerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Service: ec2.amazonaws.com }
+            Action: 'sts:AssumeRole'
+      ManagedPolicyArns:
+        - !Sub 'arn:${AWS::Partition}:iam::aws:policy/AmazonSSMManagedInstanceCore'
+      Policies:
+        - PolicyName: phase2-bucket
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: 's3:PutObject'
+                Resource: !Sub '${Bucket.Arn}/backups/*'
+              - Effect: Allow
+                Action: 's3:GetObject'
+                Resource: !Sub '${Bucket.Arn}/releases/*'
+              - Effect: Allow
+                Action: ['kms:GenerateDataKey', 'kms:Decrypt']
+                Resource: !GetAtt BackupKey.Arn
+
+  ServerProfile:
+    Type: AWS::IAM::InstanceProfile
+    Properties:
+      Roles: [!Ref ServerRole]
+
+  # Web only. No SSH port: Niall connects with Session Manager in the AWS console, so there are no SSH keys to manage.
+  WebOnly:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Phase 2 study, HTTP and HTTPS only
+      SecurityGroupIngress:
+        - { IpProtocol: tcp, FromPort: 443, ToPort: 443, CidrIp: 0.0.0.0/0 }
+        - { IpProtocol: tcp, FromPort: 80, ToPort: 80, CidrIp: 0.0.0.0/0, Description: Lets Encrypt check and redirect to HTTPS }
+
+  ServerTemplate:
+    Type: AWS::EC2::LaunchTemplate
+    Properties:
+      LaunchTemplateData:
+        ImageId: '{{resolve:ssm:/aws/service/canonical/ubuntu/server/24.04/stable/current/amd64/hvm/ebs-gp3/ami-id}}'
+        InstanceType: !Ref InstanceType
+        IamInstanceProfile: { Arn: !GetAtt ServerProfile.Arn }
+        SecurityGroupIds: [!GetAtt WebOnly.GroupId]
+        MetadataOptions: { HttpTokens: required, HttpPutResponseHopLimit: 1 }
+        BlockDeviceMappings:
+          - DeviceName: /dev/sda1
+            Ebs: { VolumeSize: !Ref DiskGiB, VolumeType: gp3, Encrypted: true, DeleteOnTermination: false }
+        UserData:
+          Fn::Base64: !Sub |
+            #!/bin/bash
+            # First boot: base software only. The study itself arrives with phase2-deploy (see Hosting on AWS.md).
+            set -euo pipefail
+            timedatectl set-timezone Africa/Johannesburg
+            apt-get update && DEBIAN_FRONTEND=noninteractive apt-get -y upgrade
+            DEBIAN_FRONTEND=noninteractive apt-get -y install ffmpeg python3-venv curl xz-utils sqlite3 unattended-upgrades debian-keyring debian-archive-keyring apt-transport-https gnupg
+            snap install aws-cli --classic
+            # Node.js 24 from nodejs.org, checked against its published checksum
+            V=$(curl -fsSL https://nodejs.org/dist/latest-v24.x/SHASUMS256.txt | grep -o 'node-v24[0-9.]*-linux-x64.tar.xz' | head -1)
+            cd /tmp && curl -fsSLO "https://nodejs.org/dist/latest-v24.x/$V" && curl -fsSL https://nodejs.org/dist/latest-v24.x/SHASUMS256.txt | grep " $V\$" | sha256sum -c -
+            tar -xJf "$V" -C /usr/local --strip-components=1 && rm "$V"
+            # Caddy (HTTPS) from its official package source
+            curl -fsSL 'https://dl.cloudsmith.io/public/caddy/stable/gpg.key' | gpg --dearmor -o /usr/share/keyrings/caddy-stable-archive-keyring.gpg
+            curl -fsSL 'https://dl.cloudsmith.io/public/caddy/stable/debian.deb.txt' > /etc/apt/sources.list.d/caddy-stable.list
+            apt-get update && apt-get -y install caddy
+            # The study's own user and folders. Data is readable by this user only.
+            useradd --system --home-dir /var/lib/phase2 --shell /usr/sbin/nologin phase2 || true
+            install -d -o phase2 -g phase2 -m 700 /var/lib/phase2 /var/lib/phase2/payments /var/lib/phase2/backup
+            install -d -o root -g root -m 755 /opt/phase2 /opt/phase2/releases /etc/phase2
+            # Whisper, CPU only, with the base.en model fetched once
+            python3 -m venv /opt/whisper
+            /opt/whisper/bin/pip install --quiet torch --index-url https://download.pytorch.org/whl/cpu
+            /opt/whisper/bin/pip install --quiet openai-whisper
+            install -d -o phase2 -g phase2 /opt/whisper/cache
+            sudo -u phase2 XDG_CACHE_HOME=/opt/whisper/cache /opt/whisper/bin/python -c "import whisper; whisper.load_model('base.en')"
+            cat > /etc/phase2/env <<EOF
+            NODE_ENV=production
+            PORT=4824
+            PHASE2_DATA_DIR=/var/lib/phase2
+            PHASE2_HOSTS=${DomainName}
+            PHASE2_DOMAIN=${DomainName}
+            PHASE2_TRUST_PROXY=1
+            PHASE2_WHISPER_MAX=2
+            WHISPER_BIN=/opt/whisper/bin/whisper
+            XDG_CACHE_HOME=/opt/whisper/cache
+            PHASE2_BUCKET=${Bucket}
+            PHASE2_KMS_KEY=${BackupKey.Arn}
+            AWS_REGION=${AWS::Region}
+            EOF
+            chown root:phase2 /etc/phase2/env && chmod 640 /etc/phase2/env
+            # Puts a release from S3 in place and runs its own installer: sudo phase2-deploy s3://.../releases/<file>.tgz
+            cat > /usr/local/bin/phase2-deploy <<'EOF'
+            #!/bin/bash
+            set -euo pipefail
+            [ "$#" -eq 1 ] || { echo "Use: sudo phase2-deploy s3://<bucket>/releases/<file>.tgz"; exit 1; }
+            name=$(basename "$1" .tgz); dir=/opt/phase2/releases/$name
+            aws s3 cp "$1" /tmp/phase2-release.tgz
+            rm -rf "$dir" && mkdir -p "$dir" && tar -xzf /tmp/phase2-release.tgz -C "$dir" && rm /tmp/phase2-release.tgz
+            chown -R root:root "$dir" && chmod -R go-w "$dir"
+            bash "$dir/deploy/aws/install.sh" "$dir"
+            EOF
+            chmod 755 /usr/local/bin/phase2-deploy
+            echo 'Phase 2 base install finished' > /var/log/phase2-bootstrap.done
+
+  Server:
+    Type: AWS::EC2::Instance
+    Properties:
+      LaunchTemplate: { LaunchTemplateId: !Ref ServerTemplate, Version: !GetAtt ServerTemplate.LatestVersionNumber }
+      DisableApiTermination: true
+      Tags: [{ Key: Name, Value: phase2-study }]
+
+  ElasticIP:
+    Type: AWS::EC2::EIP
+    Properties:
+      InstanceId: !Ref Server
+      Tags: [{ Key: Name, Value: phase2-study }]
+
+  # If the hardware under the server fails, AWS moves it to healthy hardware, same disk and address.
+  AutoRecover:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: Recover the Phase 2 server if its hardware fails
+      Namespace: AWS/EC2
+      MetricName: StatusCheckFailed_System
+      Dimensions: [{ Name: InstanceId, Value: !Ref Server }]
+      Statistic: Maximum
+      Period: 60
+      EvaluationPeriods: 2
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      AlarmActions: [!Sub 'arn:${AWS::Partition}:automate:${AWS::Region}:ec2:recover']
+
+Outputs:
+  ElasticIP:
+    Description: Point the DNS A record for DomainName here, before the first deploy (Caddy needs it for the HTTPS certificate)
+    Value: !Ref ElasticIP
+  Bucket:
+    Description: Backups (backups/) and releases (releases/). Give this to deploy/aws/release.sh
+    Value: !Ref Bucket
+  ServerId:
+    Description: Connect with Session Manager (EC2 console, Connect)
+    Value: !Ref Server

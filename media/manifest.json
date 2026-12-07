@@ -1,0 +1,242 @@
+{
+ "voice": "ElevenLabs, Victoria",
+ "page": [
+  {
+   "id": "intro",
+   "text": "Every technology is judged on the same seven criteria. In some turns, five of them come as scores. In others, you open the evidence and judge it yourself.",
+   "file": "intro.m4a",
+   "type": "audio/mp4",
+   "secs": 10.75
+  },
+  {
+   "id": "tr",
+   "text": "Technical readiness. How far the technology itself has been built and tested. A higher level means it is closer to a finished product.",
+   "file": "tr.m4a",
+   "type": "audio/mp4",
+   "secs": 9.35
+  },
+  {
+   "id": "stakeholder",
+   "text": "Stakeholder engagement. How far clinicians, patients, hospital managers and funders have been asked what they would need from the technology.",
+   "file": "stakeholder.m4a",
+   "type": "audio/mp4",
+   "secs": 9.65
+  },
+  {
+   "id": "resource",
+   "text": "Resource allocation. How far the people, time and money needed to show early evidence of value are in place beside the technical work.",
+   "file": "resource.m4a",
+   "type": "audio/mp4",
+   "secs": 9.25
+  },
+  {
+   "id": "regulatory",
+   "text": "Regulatory and ethical readiness. How far the route to regulatory approval is known, and how far ethical questions have been dealt with.",
+   "file": "regulatory.m4a",
+   "type": "audio/mp4",
+   "secs": 9.05
+  },
+  {
+   "id": "evidence",
+   "text": "Evidence and economic value. How far the work on costs and benefits against current care has gone.",
+   "file": "evidence.m4a",
+   "type": "audio/mp4",
+   "secs": 6.65
+  },
+  {
+   "id": "fit",
+   "text": "Health-system and population fit. How well the size of the health need is known, and how far hospitals and clinics have confirmed they could adopt the technology.",
+   "file": "fit.m4a",
+   "type": "audio/mp4",
+   "secs": 10.05
+  },
+  {
+   "id": "cost",
+   "text": "Cost to the next milestone. Cash your office must commit before the next milestone.",
+   "file": "cost.m4a",
+   "type": "audio/mp4",
+   "secs": 4.95
+  },
+  {
+   "id": "higher",
+   "text": "A higher score means more of this work is done and has been checked by someone outside the team.",
+   "file": "higher.m4a",
+   "type": "audio/mp4",
+   "secs": 5.65
+  },
+  {
+   "id": "scored",
+   "text": "Here is one criterion shown as a score, from one to ten.",
+   "file": "scored.m4a",
+   "type": "audio/mp4",
+   "secs": 4.15
+  },
+  {
+   "id": "narrative",
+   "text": "And here is the same criterion shown as evidence. You read it and judge it yourself.",
+   "file": "narrative.m4a",
+   "type": "audio/mp4",
+   "secs": 5.65
+  }
+ ],
+ "scenes": [
+  {
+   "id": "start",
+   "text": "This short video shows you how each choice works.",
+   "secs": 3.45,
+   "start": 0,
+   "hold": 3.95
+  },
+  {
+   "id": "agreement",
+   "text": "Before each round, you see a short agreement. It tells you what that round pays for. Answer one quick question on each line, to show you have it right. Then sign.",
+   "secs": 12.95,
+   "start": 3.95,
+   "hold": 13.45
+  },
+  {
+   "id": "strip",
+   "text": "While you choose, the same terms stay at the top of the screen.",
+   "secs": 4.15,
+   "start": 17.4,
+   "hold": 4.65
+  },
+  {
+   "id": "sides",
+   "text": "Each turn shows two technologies. Profile A is on the left, and Profile B is on the right. Press the type of technology to read what it is.",
+   "secs": 9.85,
+   "start": 22.049999999999997,
+   "hold": 10.35
+  },
+  {
+   "id": "names",
+   "text": "The criteria run down the left. Press the small i beside one to see what it means.",
+   "secs": 5.55,
+   "start": 32.4,
+   "hold": 6.05
+  },
+  {
+   "id": "fixed",
+   "text": "The top row is technical readiness. Near the bottom is the cost to reach the next milestone, in rand and as a share of the project budget. Both technologies share the same budget. These two rows always look the same.",
+   "secs": 14.45,
+   "start": 38.449999999999996,
+   "hold": 14.95
+  },
+  {
+   "id": "scores",
+   "text": "In some turns, the five rows in between are scores out of ten.",
+   "secs": 4.75,
+   "start": 53.39999999999999,
+   "hold": 5.25
+  },
+  {
+   "id": "open",
+   "text": "In other turns, those rows hold written evidence instead. Press a row to open it for both technologies at once.",
+   "secs": 9.05,
+   "start": 58.64999999999999,
+   "hold": 9.55
+  },
+  {
+   "id": "choose",
+   "text": "When you have decided, press Advance A or Advance B. You can still change your mind.",
+   "secs": 6.95,
+   "start": 68.19999999999999,
+   "hold": 7.45
+  },
+  {
+   "id": "confirm",
+   "text": "Then press Lock in. Your choice is now final.",
+   "secs": 4.35,
+   "start": 75.64999999999999,
+   "hold": 4.85
+  },
+  {
+   "id": "shelf",
+   "text": "The technology you chose is stamped Advanced, and joins your portfolio for the round.",
+   "secs": 5.25,
+   "start": 80.49999999999999,
+   "hold": 5.75
+  },
+  {
+   "id": "card",
+   "text": "A short card then opens. Pick up to three things you would do next with it. On some turns, you also rate each row and say how far it should get. Everything on this card is optional, and not paid.",
+   "secs": 14.15,
+   "start": 86.24999999999999,
+   "hold": 14.65
+  },
+  {
+   "id": "end",
+   "text": "You see what you earned once, at the end. Next come two practice turns. They are not paid.",
+   "secs": 6.45,
+   "start": 100.89999999999999,
+   "hold": 6.95
+  }
+ ],
+ "cues": [
+  {
+   "start": 0,
+   "end": 3.8000000000000003,
+   "text": "This short video shows you how each choice works."
+  },
+  {
+   "start": 3.95,
+   "end": 17.25,
+   "text": "Before each round, you see a short agreement. It tells you what that round pays for. Answer one quick question on each line, to show you have it right. Then sign."
+  },
+  {
+   "start": 17.4,
+   "end": 21.9,
+   "text": "While you choose, the same terms stay at the top of the screen."
+  },
+  {
+   "start": 22.049999999999997,
+   "end": 32.25,
+   "text": "Each turn shows two technologies. Profile A is on the left, and Profile B is on the right. Press the type of technology to read what it is."
+  },
+  {
+   "start": 32.4,
+   "end": 38.3,
+   "text": "The criteria run down the left. Press the small i beside one to see what it means."
+  },
+  {
+   "start": 38.449999999999996,
+   "end": 53.24999999999999,
+   "text": "The top row is technical readiness. Near the bottom is the cost to reach the next milestone, in rand and as a share of the project budget. Both technologies share the same budget. These two rows always look the same."
+  },
+  {
+   "start": 53.39999999999999,
+   "end": 58.49999999999999,
+   "text": "In some turns, the five rows in between are scores out of ten."
+  },
+  {
+   "start": 58.64999999999999,
+   "end": 68.04999999999998,
+   "text": "In other turns, those rows hold written evidence instead. Press a row to open it for both technologies at once."
+  },
+  {
+   "start": 68.19999999999999,
+   "end": 75.49999999999999,
+   "text": "When you have decided, press Advance A or Advance B. You can still change your mind."
+  },
+  {
+   "start": 75.64999999999999,
+   "end": 80.34999999999998,
+   "text": "Then press Lock in. Your choice is now final."
+  },
+  {
+   "start": 80.49999999999999,
+   "end": 86.09999999999998,
+   "text": "The technology you chose is stamped Advanced, and joins your portfolio for the round."
+  },
+  {
+   "start": 86.24999999999999,
+   "end": 100.74999999999999,
+   "text": "A short card then opens. Pick up to three things you would do next with it. On some turns, you also rate each row and say how far it should get. Everything on this card is optional, and not paid."
+  },
+  {
+   "start": 100.89999999999999,
+   "end": 107.69999999999999,
+   "text": "You see what you earned once, at the end. Next come two practice turns. They are not paid."
+  }
+ ]
+}

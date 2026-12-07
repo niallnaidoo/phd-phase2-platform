@@ -1,0 +1,173 @@
+// The researcher console's side of the server. Sign-in with a name and password set on the server
+// (`node server/users.mjs add ...`), a cookie that scripts cannot read, and a role per person:
+//   assistant   fieldwork overview, payments (sees bank details, marks paid, which deletes them)
+//   researcher  fieldwork overview, invitations, exports, withdrawals, audit log
+//   supervisor  fieldwork overview, exports, audit log (read only)
+// Every sign-in, export, view of bank details, payment and deletion goes in the audit log.
+import { STUDIES, DIMS, QUOTA, PHASE } from '../engine/config.js';
+import { analysisTable, CODEBOOK, RANK_CODEBOOK, covariates, rareFlags, personRankCols, personRank } from '../engine/export.js';
+import { PROFILE, profileRow, OFFICE_KEYS } from '../engine/content.js';
+import { DESIGN, capFor } from './study-api.mjs';
+import { SET } from '../engine/config.js';
+import { timingSummary, pilotReport } from '../engine/report.js';
+import { pathTable, roundTable, pathSummary, personTurns, PATH_CODEBOOK, partners, pairKey, pairTurns, pairSummary, followByWeight, referenceRange } from '../engine/paths.js';
+import { exitPerson, exitTable, exitPersonCols, exitPersonRow, isExitKey, exitSummary, EXIT_CODEBOOK } from '../engine/exit-data.js';
+
+const CAN = {
+  overview: ['assistant', 'researcher', 'supervisor'],
+  invites: ['researcher'],
+  payments: ['assistant'],
+  export: ['researcher', 'supervisor'],
+  withdraw: ['researcher'],
+  audit: ['researcher', 'supervisor'],
+  paths: ['researcher', 'supervisor'],   // decision paths: the research team only, never the assistant
+  timing: ['researcher', 'supervisor'],
+  pilot: ['researcher', 'supervisor'],   // pilot report (6 Dec): pilot sessions only
+};
+const LOGIN_HOURS = 8;
+const csvCell = (v) => { const s = v == null ? '' : String(v); return /^[=+\-@\t\r]/.test(s) && !/^-?\d/.test(s) ? `"'${s.replace(/"/g, '""')}"` : /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+export const toCsv = (cols, rows) => [cols, ...rows].map((r) => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
+
+// ---- exports, from stored sessions ----
+const withPlan = (sessions) => sessions.filter((s) => s.state?.plan && s.code);
+// Rating frequency and stated ranking, as the person's page recorded them (6 Dec).
+const rankOf = (S) => ({ freq: S.plan?.ratingFreq || 'every', rank: S.answers?.rank, rankShown: S.rankShown, agree: S.agree, shelf: S.shelfTiles, viz: S.plan?.vizForm });
+export function analysisCsv(sessions) {
+  const people = withPlan(sessions).filter((s) => s.state.choices?.length).map((s) => { const S = s.state; return { code: s.code, phase: S.phase || PHASE, pair: S.plan.pair ?? '', st: s.stratum, arm: S.plan.arm, cov: covariates(s.stratum, S.answers), version: S.version || 'full', motion: S.reducedMotion ? 'reduced' : 'full', order: (S.radarOrder || DIMS).join(' '), ch: S.choices, ...rankOf(S) }; });
+  const { cols, rows } = analysisTable(DESIGN, people);
+  const by = new Map(sessions.map((s) => [s.code, s]));
+  return toCsv(['study', 'status', ...cols], rows.map((r) => [by.get(r[0]).study, by.get(r[0]).status, ...r]));
+}
+export function profileCsv(sessions) {
+  const rows = withPlan(sessions).map((s) => ({ code: s.code, study: s.study, stratum: s.stratum, arm: s.state.plan.arm, ...profileRow(s.stratum, s.state.answers || {}) }));
+  const flags = rareFlags(rows.map((x) => (x.stratum === 'A' || x.stratum === 'P' ? x : {})), OFFICE_KEYS);
+  rows.forEach((x, i) => { x.office_rare = x.stratum === 'A' || x.stratum === 'P' ? flags[i] : ''; });
+  const cols = ['code', 'study', 'stratum', 'arm', ...PROFILE.map((x) => x.id), 'office_rare'];
+  return toCsv(cols, rows.map((x) => cols.map((c) => x[c])));
+}
+// One row per person: status, timings and the answers that are not choices (open answers, checks, comprehension).
+export function peopleCsv(sessions) {
+  const keys = [...new Set(withPlan(sessions).flatMap((s) => Object.keys(s.state.answers || {})))].filter((k) => k !== 'rank' && !isExitKey(k) && !PROFILE.some((p) => k === p.id || k.startsWith(p.id + '.'))).sort();
+  const cols = ['code', 'study', 'stratum', 'arm', 'matched_pair', 'place', 'status', 'started', 'finished', 'minutes', 'owed_cents', 'pay_rule', 'paid', 'version', ...personRankCols(), ...exitPersonCols(), ...keys.map((k) => 'a_' + k)];
+  const iso = (t) => (t ? new Date(t).toISOString() : '');
+  return toCsv(cols, withPlan(sessions).map((s) => [s.code, s.study, s.stratum, s.state.plan.arm, s.state.plan.pair, s.idx, s.status, iso(s.placed_at), iso(s.finished_at), s.finished_at ? Math.round((s.finished_at - s.placed_at) / 60000) : '', s.owed ?? '', s.pay?.rule || '', s.paid_at ? 1 : 0, s.state.version || 'full', ...personRank(rankOf(s.state)), ...exitPersonRow(exitPerson(DESIGN, s.code, s.study, s.state)), ...keys.map((k) => { const v = s.state.answers[k]; return Array.isArray(v) ? v.join('; ') : typeof v === 'boolean' ? (v ? 1 : 0) : v; })]));
+}
+export function eventsCsv(sessions, eventsOf) {
+  const rows = []; for (const s of withPlan(sessions)) for (const e of eventsOf(s.id)) rows.push([s.code, e.seq, e.t, e.at, e.type, e.detail]);
+  return toCsv(['code', 'seq', 'ms_since_page_open', 'time', 'type', 'detail'], rows);
+}
+export const codebookCsv = () => toCsv(['column', 'meaning'], [['study', '2a or 2b'], ['status', 'started, active, finished, withdrawn, expired, full or ineligible'], ...Object.entries(CODEBOOK), ...Object.entries(RANK_CODEBOOK()), ...Object.entries(PATH_CODEBOOK), ...Object.entries(EXIT_CODEBOOK)]);
+// Exit module (6 Dec): one row per person, case and scenario.
+export const exitCsv = (sessions) => { const { cols, rows } = exitTable(withPlan(sessions).map((s) => exitPerson(DESIGN, s.code, s.study, s.state))); return toCsv(cols, rows); };
+// ---- decision paths (exploratory, 6 Dec): pilot data at any time, main-study data only once fieldwork is closed ----
+// settings.json fieldworkClosed. Finished sessions only, so a path is never read off a half-done session.
+export const pathsOpenFor = (s) => (s.state?.phase || PHASE) === 'pilot' || SET.fieldworkClosed === true;
+const pathPeople = (sessions, study) => withPlan(sessions).filter((s) => s.status === 'finished' && s.state.choices?.length && pathsOpenFor(s) && (!study || s.study === study)).map((s) => ({ code: s.code, study: s.study, phase: s.state.phase || PHASE, st: s.stratum, arm: s.state.plan.arm, pair: s.state.plan.pair, ch: s.state.choices, rank: s.state.answers?.rank || [], exit: exitPerson(DESIGN, s.code, s.study, s.state) }));
+export const reportPeople = (sessions) => withPlan(sessions).filter((s) => s.status === 'finished' && s.state.choices?.length).map((s) => ({ code: s.code, study: s.study, phase: s.state.phase || PHASE, st: s.stratum, arm: s.state.plan.arm, pair: s.state.plan.pair, freq: s.state.plan.ratingFreq || 'every', viz: s.state.plan.vizForm || 'radar', ch: s.state.choices, pageMs: s.state.pageMs || {}, agree: s.state.agree || {} }));
+export const pathsCsv = (sessions) => { const { cols, rows } = pathTable(DESIGN, pathPeople(sessions)); return toCsv(cols, rows); };
+export const pathsByRoundCsv = (sessions) => { const { cols, rows } = roundTable(DESIGN, pathPeople(sessions)); return toCsv(cols, rows); };
+export const pathsSummary = (sessions, study) => { const pp = pathPeople(sessions, study); return { open: { pilot: true, main: SET.fieldworkClosed === true }, ...pathSummary(DESIGN, pp, { weights: STUDIES[study].weights, arms: STUDIES[study].arms }), pairs: pairSummary(pp), codes: pp.map((p) => ({ code: p.code, stratum: p.st, arm: p.arm, phase: p.phase })), exit: exitSummary(pp.map((p) => p.exit)) }; };
+
+export function adminRoutes({ store, now = () => Date.now(), limit, secure }) {
+  const cookieOf = (req) => (req.headers.cookie || '').split(/;\s*/).map((c) => c.split('=')).find(([k]) => k === 'p2c')?.[1] || '';
+  const userOf = (req) => { const t = cookieOf(req); return t ? store.login(t, now()) : null; };
+  const setCookie = (req, val, maxAge) => `p2c=${val}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${maxAge}${secure(req) ? '; Secure' : ''}`;
+
+  return async function handle(req, res, path, { json, body, ip, send }) {
+    if (!path.startsWith('/api/admin/')) return false;
+    // Writes must come from the console page itself: a custom header plus the same origin.
+    if (req.method === 'POST') { const o = req.headers.origin; if (req.headers['x-phase2'] !== '1' || (o && new URL(o).host !== req.headers.host)) return json(403, { error: 'Not allowed.' }), true; }
+    if (path === '/api/admin/login' && req.method === 'POST') {
+      if (!limit(ip, 'login', 10)) return json(429, { error: 'Too many tries. Please wait a minute.' }), true;
+      const B = await body(); if (B === undefined) return true;
+      const u = store.checkPassword(String(B.name || '').slice(0, 80), String(B.password || '').slice(0, 200));
+      store.audit(u ? u.name : 'unknown', u ? 'signed in' : 'sign-in refused', u ? u.role : String(B.name || '').slice(0, 40), now());
+      if (!u) return json(401, { error: 'That name and password do not match.' }), true;
+      const t = store.newLogin(u.name, LOGIN_HOURS * 3600000, now());
+      res.setHeader('set-cookie', setCookie(req, t, LOGIN_HOURS * 3600));
+      return json(200, u), true;
+    }
+    const u = userOf(req);
+    if (path === '/api/admin/logout' && req.method === 'POST') { const t = cookieOf(req); if (t) store.logout(t); res.setHeader('set-cookie', setCookie(req, '', 0)); return json(200, { ok: true }), true; }
+    if (!u) return json(401, { error: 'Please sign in.' }), true;
+    const may = (what) => CAN[what].includes(u.role);
+    const deny = () => (json(403, { error: 'Your role cannot do this.' }), true);
+    const [, , , area, sub] = path.split('/');
+
+    if (area === 'me') return json(200, { ...u, can: Object.keys(CAN).filter(may) }), true;
+    if (area === 'overview') {
+      if (!may('overview')) return deny();
+      const counts = store.quotaCounts(), arms = store.armCounts();
+      const strata = Object.values(STUDIES).flatMap((s) => s.strata.map((st) => ({ study: s.id, stratum: st, label: QUOTA[st]?.label || 'Practitioners', cap: Number.isFinite(capFor(st)) ? capFor(st) : null, floor: QUOTA[st]?.floor ?? null,
+        ...Object.fromEntries(['active', 'finished', 'withdrawn', 'expired', 'full'].map((k) => [k, counts.filter((c) => c.study === s.id && c.stratum === st && c.status === k).reduce((a, c) => a + c.n, 0)])),
+        arms: Object.fromEntries(s.arms.map((a) => [a, arms.filter((c) => c.study === s.id && c.stratum === st && c.arm === a && c.status === 'finished').reduce((x, c) => x + c.n, 0)])) })));
+      // Session length by rating frequency (6 Dec): finished sessions, median minutes from place to finish.
+      const med = (a) => { const v = [...a].sort((x, y) => x - y); return v.length ? v[Math.floor((v.length - 1) / 2)] : null; };
+      const fin = store.allSessions().filter((x) => x.status === 'finished' && x.finished_at && x.placed_at && x.state?.plan);
+      const lengths = Object.keys(STUDIES).flatMap((sid) => ['every', 'quarter'].map((f) => { const m = fin.filter((x) => x.study === sid && (x.state.plan.ratingFreq || 'every') === f).map((x) => (x.finished_at - x.placed_at) / 60000); return { study: sid, freq: f, n: m.length, median: m.length ? Math.round(med(m) * 10) / 10 : null }; }));
+      return json(200, { strata, lengths }), true;
+    }
+    if (area === 'invites') {
+      if (!may('invites')) return deny();
+      if (req.method === 'GET') return json(200, { invites: store.listInvites() }), true;
+      const B = await body(); if (B === undefined) return true;
+      if (sub === 'revoke') { store.revokeInvite(Number(B.id)); store.audit(u.name, 'revoked invitation', String(B.id), now()); return json(200, { ok: true }), true; }
+      const study = String(B.study), count = Math.floor(Number(B.count)), maxUses = Math.floor(Number(B.maxUses) || 1);
+      if (!STUDIES[study] || !(count >= 1 && count <= 500) || !(maxUses >= 1 && maxUses <= 1000)) return json(400, { error: 'Choose a study, 1 to 500 links, and 1 to 1000 uses each.' }), true;
+      const made = store.createInvites({ study, count, maxUses, label: String(B.label || '').slice(0, 80), by: u.name, now: now() });
+      store.audit(u.name, 'made invitations', `${count} for ${study}, ${maxUses} use${maxUses > 1 ? 's' : ''} each`, now());
+      return json(200, { made }), true;   // the links are shown once; only their hashes are kept
+    }
+    if (area === 'payments') {
+      if (!may('payments')) return deny();
+      if (req.method === 'GET' && !sub) return json(200, { owed: store.owed() }), true;
+      const B = req.method === 'POST' ? await body() : { code: new URL(req.url, 'http://x').searchParams.get('code') }; if (B === undefined) return true;
+      const code = String(B.code || '');
+      if (sub === 'details') { const f = store.getPayment(code); store.audit(u.name, 'viewed payment details', code, now()); return json(f ? 200 : 404, f ? { fields: f } : { error: 'No details held for that code.' }), true; }
+      if (sub === 'paid' && req.method === 'POST') { const n = store.markPaid(code, now()); if (n) store.audit(u.name, 'marked paid; payment details deleted', code, now()); return json(n ? 200 : 404, n ? { ok: true } : { error: 'Not found, not finished, or already paid.' }), true; }
+      return json(404, { error: 'Not found.' }), true;
+    }
+    if (area === 'export') {
+      if (!may('export')) return deny();
+      const S = store.allSessions(), files = { 'analysis.csv': () => analysisCsv(S), 'people.csv': () => peopleCsv(S), 'profile.csv': () => profileCsv(S), 'events.csv': () => eventsCsv(S, store.events), 'codebook.csv': codebookCsv, 'exit.csv': () => exitCsv(S), 'paths.csv': () => pathsCsv(S), 'paths-by-round.csv': () => pathsByRoundCsv(S) };
+      if (!files[sub]) return json(404, { error: 'Not found.' }), true;
+      store.audit(u.name, 'exported', sub, now());
+      send(200, files[sub](), { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': `attachment; filename="phase2-${sub}"` });
+      return true;
+    }
+    if (area === 'withdraw' && req.method === 'POST') {
+      if (!may('withdraw')) return deny();
+      const B = await body(); if (B === undefined) return true;
+      const code = String(B.code || '').toUpperCase().trim(), n = store.deleteByCode(code);
+      store.audit(u.name, n ? 'deleted all data for a code' : 'deletion: code not found', code, now());
+      return json(n ? 200 : 404, n ? { ok: true } : { error: 'No session with that code.' }), true;
+    }
+    if (area === 'audit') { if (!may('audit')) return deny(); return json(200, { log: store.auditLog() }), true; }
+    // Part D timing and the pilot report (6 Dec): finished sessions, figures and counts only, no single person.
+    if (area === 'timing' || area === 'pilot') {
+      if (!may(area)) return deny();
+      const ppl = reportPeople(store.allSessions());
+      return json(200, area === 'timing' ? { timing: timingSummary(ppl) } : { report: pilotReport(DESIGN, ppl) }), true;
+    }
+    if (area === 'paths') {
+      if (!may('paths')) return deny();
+      const q = new URL(req.url, 'http://x').searchParams, study = STUDIES[q.get('study')] ? q.get('study') : '2a', S = store.allSessions();
+      if (sub === 'person') {
+        const code = String(q.get('code') || '').toUpperCase(), s = S.find((x) => x.code === code && x.study === study);
+        if (!s || s.status !== 'finished' || !pathsOpenFor(s)) return json(404, { error: 'No finished session with that code that is open to this view.' }), true;
+        store.audit(u.name, 'viewed a decision path', code, now());
+        // Study 2b: the practitioner's follow rates beside the range in Group A, unrewarded arm, Study 2a (rates only)
+        const ref = study === '2b' ? { own: followByWeight(DESIGN, { ch: s.state.choices }), ref: referenceRange(DESIGN, pathPeople(S, '2a').filter((q) => q.st === 'A' && q.arm === 'unrewarded')) } : {};
+        return json(200, { code, stratum: s.stratum, arm: s.state.plan.arm, rank: s.state.answers?.rank || [], turns: personTurns(DESIGN, { ch: s.state.choices }), ...ref }), true;
+      }
+      if (sub === 'pair') {
+        const key = String(q.get('pair') || ''), pp = pathPeople(S, study), m = partners(pp), a = [...m.keys()].find((p) => pairKey(p) === key && p.arm === 'rewarded'), b = a && m.get(a);
+        if (!a || !b) return json(404, { error: 'No finished matched pair with that number that is open to this view.' }), true;
+        store.audit(u.name, 'viewed a matched pair', key, now());
+        return json(200, { key, codes: [a.code, b.code], ...pairTurns(DESIGN, a, b) }), true;
+      }
+      return json(200, pathsSummary(S, study)), true;
+    }
+    return json(404, { error: 'Not found.' }), true;
+  };
+}

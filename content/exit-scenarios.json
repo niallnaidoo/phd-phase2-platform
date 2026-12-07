@@ -1,0 +1,41 @@
+{
+ "placeholder": true,
+ "_note": "Exit module scenarios (6 Dec). PLACEHOLDER until Phase 1. One per criterion; each lowers exactly that criterion, in one sentence, with no numbers. A seeded rotation deals two to each case, never the same one twice to a person, and every one equally often across people.",
+ "scenarios": [
+  {
+   "id": "s_tr",
+   "criterion": "tr",
+   "text": "A repeat of the key laboratory test fails, so the technology is less proven than it looked."
+  },
+  {
+   "id": "s_stakeholder",
+   "criterion": "stakeholder",
+   "text": "The clinicians you hoped would champion it say they would not use it as it is designed."
+  },
+  {
+   "id": "s_resource",
+   "criterion": "resource",
+   "text": "The person running the early value work leaves, and nobody is free to take it over."
+  },
+  {
+   "id": "s_regulatory",
+   "criterion": "regulatory",
+   "text": "The regulator signals that the technology will need a longer and harder approval route than planned."
+  },
+  {
+   "id": "s_evidence",
+   "criterion": "evidence",
+   "text": "A first estimate suggests the technology may cost the health system more than it saves."
+  },
+  {
+   "id": "s_fit",
+   "criterion": "fit",
+   "text": "The public clinics that would use it say they could not staff or maintain it."
+  },
+  {
+   "id": "s_cost",
+   "criterion": "cost",
+   "text": "The cash needed to reach the next milestone turns out to be much higher than quoted."
+  }
+ ]
+}

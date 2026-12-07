@@ -1,0 +1,97 @@
+{
+ "placeholder": true,
+ "note": "PROPOSED placeholder texts, 6 Dec 2026 review. Still to be replaced or confirmed by Phase 1. Each text gives three facts in this order: what is done, what is under way, what is missing. A score describes how far this work has gone and been checked, not how favourable the answer is. At most 25 words per text and no digits.",
+ "labels": ["Done", "Under way", "Missing"],
+ "texts": {
+  "stakeholder": {
+   "2": [
+    ["The inventors alone have discussed who would use it.", "No contact with users is planned.", "Views of clinicians, patients, managers and funders."],
+    ["The team presented it at a departmental seminar.", "No meetings with users are arranged.", "What clinicians, patients, managers and funders would need."]
+   ],
+   "4": [
+    ["Two clinician colleagues gave informal comments.", "A talk with a hospital manager is being arranged.", "Patient views, funder views and a written record."],
+    ["Nurses at one hospital were asked informally.", "A patient group has been approached.", "Funder views, manager views and any written summary."]
+   ],
+   "6": [
+    ["Clinicians and patients were interviewed to a set plan.", "Hospital managers are being interviewed now.", "A reply from funders on what they need."],
+    ["A clinician and patient group reviewed the design.", "Funders are being consulted this quarter.", "Input from the managers who would buy it."]
+   ],
+   "8": [
+    ["Clinicians, patients, managers and funders agreed written requirements.", "The team is confirming final changes with them.", "Sign-off from one remaining hospital group."],
+    ["An advisory panel of users and funders approved the requirements.", "A final report back is being prepared.", "Confirmation from one funder representative."]
+   ]
+  },
+  "resource": {
+   "2": [
+    ["All funds and staff are assigned to technical work.", "No request for value work is planned.", "A person, a budget and time for it."],
+    ["The project plan covers laboratory work alone.", "Nobody has been asked to study value.", "Staff, money and a timetable for it."]
+   ],
+   "4": [
+    ["A student was named to help part-time.", "A small budget request is being drafted.", "Approved money, an experienced lead and protected time."],
+    ["A small sum was set aside informally.", "The team is looking for someone to lead.", "Formal approval, a named lead and a timetable."]
+   ],
+   "6": [
+    ["A part-time researcher and part of the budget are approved.", "An outside adviser is being contracted.", "Funds for the final stage of the work."],
+    ["An adviser and half the needed budget are agreed.", "A researcher is being recruited now.", "Protected time from the clinical partner."]
+   ],
+   "8": [
+    ["A funded study with a health economist is approved.", "The team has started work to the timetable.", "Cover for one staff member on leave."],
+    ["Staff, budget and a partner unit are formally committed.", "Work is running to the agreed plan.", "A signature on one partner agreement."]
+   ]
+  },
+  "regulatory": {
+   "2": [
+    ["Nobody has checked which rules apply to it.", "No review of approval or ethics is planned.", "Product class, approval route and ethics questions."],
+    ["The team left approval for a future owner.", "No one is assigned to look at it.", "The product class, the route and ethics needs."]
+   ],
+   "4": [
+    ["The likely product class was looked up.", "Questions for the regulator are being listed.", "A confirmed route and a view on ethics."],
+    ["The team read the regulator’s published guidance.", "An ethics question was raised with the faculty.", "A confirmed product class and approval route."]
+   ],
+   "6": [
+    ["An adviser mapped the approval route in writing.", "An ethics application for patient studies is under review.", "An answer on how patient data is handled."],
+    ["The product class and approval route are confirmed.", "A meeting with the regulator is booked.", "Ethics approval for studies with patients."]
+   ],
+   "8": [
+    ["The regulator gave written advice and ethics is approved.", "The plan for the approval file is being finalised.", "One supporting document from a partner."],
+    ["Approval route, product class and ethics are settled in writing.", "The testing plan is being agreed with advisers.", "A letter confirming one detail."]
+   ]
+  },
+  "evidence": {
+   "2": [
+    ["The team assumes it will save money.", "No estimate of costs or benefits is planned.", "The cost of current care and likely benefit."],
+    ["Nobody has compared it with current care.", "No work on price or benefit has begun.", "Any estimate of cost, benefit or price."]
+   ],
+   "4": [
+    ["The team made a rough comparison with current care.", "Published costs are being collected.", "Local costs and an outside check of assumptions."],
+    ["Results from a similar approach abroad were found.", "The team is drafting a first estimate.", "Local costs, a price and an outside review."]
+   ],
+   "6": [
+    ["An early model compares costs and benefits with current care.", "Local cost data are being added.", "A test of what happens if fewer benefit."],
+    ["Local costs and outcomes of current care were measured.", "An early model is being built.", "The same measures from a second site."]
+   ],
+   "8": [
+    ["A health economist reviewed the model and its assumptions.", "Prices are being updated to this year.", "A final check by the funder’s analyst."],
+    ["Two independent reviewers checked the model against local data.", "The findings are being written up.", "An update when new prices are published."]
+   ]
+  },
+  "fit": {
+   "2": [
+    ["Nobody has checked how many patients need it.", "No look at whether facilities could use it.", "Size of need, staff, training and supply."],
+    ["The team assumes hospitals will want it.", "No work on need or adoption is planned.", "Patient numbers and what facilities must have."]
+   ],
+   "4": [
+    ["Published figures suggest who has the condition.", "One hospital is being asked about adoption.", "Local patient numbers, staffing and supply needs."],
+    ["A clinician described the need in one hospital.", "The team is listing what facilities require.", "Figures on need and a check with clinics."]
+   ],
+   "6": [
+    ["Local patient numbers and hospital requirements are documented.", "Smaller clinics are being surveyed now.", "A plan for training and steady supply."],
+    ["Need was measured in one province and hospitals assessed.", "A training plan is being drafted.", "Evidence that smaller clinics could adopt it."]
+   ],
+   "8": [
+    ["Need is documented nationally and clinics confirmed they could adopt it.", "Supply arrangements are being finalised.", "Dates for staff training."],
+    ["Hospitals and rural clinics assessed adoption and agreed requirements.", "The roll-out plan is being completed.", "A supply agreement for one province."]
+   ]
+  }
+ }
+}
