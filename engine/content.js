@@ -148,19 +148,26 @@ export const PROFILE_PARTS = { you: 'About you', work: 'Your work', office: 'You
 export const PROFILE = [
   { id: 'pa_age', part: 'you', who: 'all', q: 'Age', opts: ['Under 30', '30 to 39', '40 to 49', '50 to 59', '60 or older', 'Prefer not to say'] },
   { id: 'pa_gender', part: 'you', who: 'all', q: 'Gender', opts: ['Woman', 'Man', 'Another way', 'Prefer not to say'] },
-  { id: 'pa_qual', part: 'you', who: 'all', q: 'Highest qualification', opts: ['Diploma or certificate', 'Bachelor’s degree', 'Honours or postgraduate diploma', 'Master’s degree, including an MBA', 'Doctorate', 'Prefer not to say'] },
-  { id: 'pa_field', part: 'you', who: 'all', q: 'Main field of that qualification', opts: ['Natural or life sciences', 'Health sciences or medicine', 'Engineering or computing', 'Law', 'Business, economics or finance', 'Other'] },
+  { id: 'pa_ug', part: 'you', who: 'all', q: 'Main field of your first degree', opts: ['Natural or life sciences', 'Health sciences or medicine', 'Engineering or computing', 'Law', 'Commerce, business or economics', 'Humanities or social sciences', 'No degree', 'Prefer not to say'] },
+  { id: 'pa_pg', part: 'you', who: 'all', q: 'Highest postgraduate qualification you have completed', opts: ['None', 'Honours or postgraduate diploma', 'MBA or other management master’s', 'Master’s in science, engineering or health', 'Other master’s, including law', 'Doctorate in science, engineering or health', 'Other doctorate', 'Prefer not to say'] },
   { id: 'pa_years', part: 'you', who: 'all', q: 'Years in paid work, in total', opts: ['Under 2', '2 to 5', '6 to 10', '11 to 20', 'More than 20'] },
-  { id: 'pt_role', part: 'work', who: 'tt', q: 'Your current role', opts: ['Head or director of the office', 'Technology transfer or commercialisation manager', 'IP or patent specialist', 'Legal or contracts', 'Business development or industry partnerships', 'Incubation or venture support', 'Other'] },
+  { id: 'pt_level', part: 'work', who: 'tt', q: 'Your level', opts: ['Officer or analyst', 'Manager', 'Senior manager', 'Head or director of the office', 'Other'] },
+  // Role focus, ranked (Niall, 9 Dec): main, second and third, each one click. Same options in the same order, so the three can be compared.
+  { id: 'pt_focus1', part: 'work', who: 'tt', q: 'Your main focus at work', opts: ['IP and patents', 'Licensing and commercial deals', 'Start-ups and spin-outs', 'Contracts, legal and compliance', 'Industry partnerships and business development', 'Research support and funding', 'Running the office and its strategy', 'Other'] },
+  { id: 'pt_focus2', part: 'work', who: 'tt', q: 'Your second focus', opts: ['IP and patents', 'Licensing and commercial deals', 'Start-ups and spin-outs', 'Contracts, legal and compliance', 'Industry partnerships and business development', 'Research support and funding', 'Running the office and its strategy', 'None'] },
+  { id: 'pt_focus3', part: 'work', who: 'tt', q: 'Your third focus', opts: ['IP and patents', 'Licensing and commercial deals', 'Start-ups and spin-outs', 'Contracts, legal and compliance', 'Industry partnerships and business development', 'Research support and funding', 'Running the office and its strategy', 'None'] },
   { id: 'pt_years', part: 'work', who: 'tt', q: 'Years in technology transfer or innovation support', opts: ['Under 2', '2 to 5', '6 to 10', '11 to 20', 'More than 20'] },
-  { id: 'pt_work', part: 'work', who: 'tt', multi: true, q: 'Which of these do you do? Tick all that apply.', opts: ['IP assessment and patenting', 'Licensing', 'Spin-outs or start-ups', 'Research and industry contracts', 'Raising investment or grants', 'Regulatory or clinical pathway', 'Market or value assessment', 'Reporting to NIPMO or the institution'] },
+  { id: 'pt_here', part: 'work', who: 'tt', q: 'Years in your current office', opts: ['Under 2', '2 to 5', '6 to 10', 'More than 10'] },
+  { id: 'pt_before', part: 'work', who: 'tt', multi: true, q: 'Where did you work before technology transfer? Tick any.', opts: ['Research or academia', 'Industry', 'Law firm or legal practice', 'Consulting or finance', 'Government or public sector', 'Health care', 'Nowhere else: I started in technology transfer'] },
   { id: 'pt_reg', part: 'work', who: 'tt', multi: true, q: 'Professional registrations. Tick any you hold.', opts: ['Registered Technology Transfer Professional (RTTP)', 'Patent attorney or patent agent', 'Admitted attorney', 'Other professional registration'] },
   { id: 'pt_health', part: 'work', who: 'tt', q: 'Health technologies you have worked on in the last three years', opts: ['None', '1 to 5', '6 to 20', 'More than 20'] },
   { id: 'pt_htypes', part: 'work', who: 'tt', multi: true, q: 'Which kinds? Tick all that apply.', opts: ['Medicines or biologics', 'Medical devices', 'Diagnostics', 'Digital health or medical software', 'Cell or gene therapy', 'Traditional medicine'] },
   { id: 'po_type', part: 'office', who: 'tt', q: 'Where your office sits', opts: ['Research-intensive university', 'Comprehensive university', 'University of technology', 'Science council or national facility', 'Other public body', 'Other'] },
+  { id: 'po_struct', part: 'office', who: 'tt', q: 'How the office is set up', opts: ['A unit inside the institution', 'A company owned by the institution', 'Both', 'Not sure'] },
   { id: 'po_age', part: 'office', who: 'tt', q: 'How long the office has existed', opts: ['Under 5 years', '5 to 10 years', '11 to 15 years', 'More than 15 years', 'Not sure'] },
   { id: 'po_size', part: 'office', who: 'tt', q: 'People in the office, full-time equivalent', opts: ['1 or 2', '3 to 5', '6 to 10', '11 to 20', 'More than 20', 'Not sure'] },
   { id: 'po_disc', part: 'office', who: 'tt', q: 'Invention disclosures the office receives a year', opts: ['Under 10', '10 to 24', '25 to 49', '50 or more', 'Not sure'] },
+  { id: 'po_deals', part: 'office', who: 'tt', q: 'Licences and start-ups the office concludes a year', opts: ['None', '1 to 4', '5 to 9', '10 or more', 'Not sure'] },
   { id: 'po_hshare', part: 'office', who: 'tt', q: 'Share of those that are health technologies', opts: ['Few or none', 'About a quarter', 'About half', 'Most', 'Not sure'] },
   { id: 'po_hta', part: 'office', who: 'tt', q: 'Can the office call on health economics or health technology assessment expertise?', opts: ['Yes, in the office', 'Yes, elsewhere in the institution', 'Yes, outside the institution', 'No', 'Not sure'] },
   { id: 'pw_sector', part: 'work', who: 'other', q: 'Sector you work in', opts: ['Private company', 'Public sector or government', 'Health care', 'Non-profit', 'Not working at present', 'Other'] },
@@ -180,4 +187,4 @@ export function profileRow(stratum, a = {}) {
   return out;
 }
 // Office mixes held by fewer than five people could point to one office; such rows are flagged before any file leaves.
-export const OFFICE_KEYS = ['po_type', 'po_age', 'po_size'];
+export const OFFICE_KEYS = ['po_type', 'po_struct', 'po_age', 'po_size'];

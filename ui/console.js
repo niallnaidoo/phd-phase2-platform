@@ -156,7 +156,7 @@ function profilePanel() {
   const tt = rows.filter((x) => x.stratum === 'A' || x.stratum === 'P');
   const share = (id, set) => { const q = PROFILE.find((x) => x.id === id), n = set.filter((x) => x[id] !== 'not asked').length || 1;
     return q.opts.map((o) => [o, set.filter((x) => (q.multi ? String(x[id]).split('; ') : [x[id]]).includes(o)).length]).map(([o, c]) => `<tr><td>${esc(o)}</td><td class="n">${c}</td><td class="n">${Math.round(c / n * 100)}%</td></tr>`).join(''); };
-  const sumIds = ['pt_role', 'pt_years', 'pt_work', 'pt_health', 'po_type', 'po_size', 'po_age', 'po_hta'];
+  const sumIds = ['pt_level', 'pt_focus1', 'pt_years', 'pt_health', 'po_type', 'po_struct', 'po_size', 'po_age', 'po_hta'];
   const summary = tt.length ? `<div class="grid2">${sumIds.map((id) => `<div><h3 class="small">${esc(PROFILE.find((x) => x.id === id).q)}</h3><table><tbody>${share(id, tt)}</tbody></table></div>`).join('')}</div>` : '';
   return panel('Participant and office profile', `From ${src}. One row per person; join to the analysis file on code. Office mixes (type, age, size) held by fewer than five people are flagged in office_rare: report those by type only. ${tt.length} of ${rows.length} work in technology transfer (Stratum A and Study 2b).`,
     `<div class="scroll"><table><thead><tr>${cols.map((c) => `<th>${c}</th>`).join('')}</tr></thead><tbody>${rows.slice(0, 8).map((r) => `<tr>${cols.map((c) => `<td>${esc(r[c])}</td>`).join('')}</tr>`).join('')}</tbody></table></div><div class="row"><button class="btn sm" data-do="copyprofile">Copy all ${rows.length} rows as CSV</button></div>

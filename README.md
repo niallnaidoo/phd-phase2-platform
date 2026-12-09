@@ -51,6 +51,22 @@ Console additions (6 Dec): Timing (median per page type, per turn by presentatio
 
 Wording (6 Dec): evidence texts from the case wording review (labels Done, Under way, Missing; the 3 Dec file kept as `content/evidence.2026-12-03.json`); new readiness levels, criterion descriptions, kind descriptions with one shared closing sentence, next steps; and on "What you will see": "A higher score means more of this work is done and has been checked by someone outside the team."
 
+## Criteria questions and a fuller profile, version `pilot-candidate-2026-12-10b`
+
+Niall's artifact comments, 9 Dec.
+- **Criteria question 2** was "Which of these things does your own institution reward you for?" It now reads: "What performance metrics does your institution or employer reward you for? For example, the targets in your performance contract." The stored answer is still `c2`.
+- **Profile, everyone:**
+  - "Main field of your first degree" (`pa_ug`) and "Highest postgraduate qualification you have completed" (`pa_pg`: MBA or management master's, science/engineering/health master's, other master's, two kinds of doctorate) replace the highest qualification and its field (`pa_qual`, `pa_field`).
+- **Profile, technology transfer staff (Stratum A and Study 2b):**
+  - "Your level" (`pt_level`) replaces the role title (`pt_role`).
+  - **Role focus, ranked:** main, second and third focus (`pt_focus1` to `pt_focus3`). Each is one click from the same seven areas: IP and patents; licensing and commercial deals; start-ups and spin-outs; contracts, legal and compliance; industry partnerships and business development; research support and funding; running the office. The second and third allow "None", and the three must differ. This replaces the tick list of activities (`pt_work`).
+  - Added: years in the current office (`pt_here`) and where they worked before technology transfer (`pt_before`, tick any).
+- **Office:**
+  - Added: how it is set up, a unit or a company (`po_struct`), and licences and start-ups a year (`po_deals`).
+  - `po_struct` joins type, age and size in the rare-mix check (fewer than five people flagged).
+- **Length:** 23 one-click profile questions for Stratum A and 2b (was 17), 9 for B and C (was 9). The timing guess for the page went from 100 to 130 seconds.
+- **Tests:** 72 code, 10 server and 21 live server tests, and 41 of 41 browser checks. The Stratum A page and the different-focus check were also checked in a browser.
+
 ## Criteria question 3 in plain words, version `pilot-candidate-2026-12-10`
 
 - **"How you would judge a new health technology", question 3** (Niall's comment, 9 Dec), was: "If your institution rewarded you for anything on your list, which would you give the most weight?" It now reads: "Now imagine your performance contract rewarded you for the things in your first answer. Which of them would you give the most weight when deciding, and why?"

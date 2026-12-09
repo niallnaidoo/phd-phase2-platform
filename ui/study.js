@@ -21,7 +21,7 @@ export const session = () => S;
 // Session length (risk S18). Time on each page is added up as the person goes, capped at 15 minutes a visit so time away does not count.
 function tickPage(step) { if (!S || !step) return; const t = Date.now(); S.pageMs ||= {}; if (S.cur && S.cur.step !== step) S.pageMs[S.cur.step] = (S.pageMs[S.cur.step] || 0) + Math.min(t - S.cur.t, 900000); if (!S.cur || S.cur.step !== step) S.cur = { step, t }; }
 // Seconds for pages nobody has timed yet. Rough guesses; replaced by your own timings where you have them.
-const GUESS = { exit: 10, exitcase: 65, exitpass: 30, exitpref: 40, welcome: 30, consent: 150, screening: 40, criteria: 120, regime: 60, knowledge: 45, role: 20, attributes: 100, pay: 60, intro: 40, check: 30, break: 20, recovery: 120, rank: 60, exitall: 300, card_steps: 6, card_target: 4, card_gets: 3, vignette: 240, uhirl: 180, profile: 100, earnings: 30, details: 60, debrief: 20, scored: 25, narrative: 50, reflect: 15, nextonly: 7 };
+const GUESS = { exit: 10, exitcase: 65, exitpass: 30, exitpref: 40, welcome: 30, consent: 150, screening: 40, criteria: 120, regime: 60, knowledge: 45, role: 20, attributes: 100, pay: 60, intro: 40, check: 30, break: 20, recovery: 120, rank: 60, exitall: 300, card_steps: 6, card_target: 4, card_gets: 3, vignette: 240, uhirl: 180, profile: 130, earnings: 30, details: 60, debrief: 20, scored: 25, narrative: 50, reflect: 15, nextonly: 7 };
 const kindOf = (s) => (s.startsWith('practice') ? s.split(':')[1] : s.split(':')[0]);
 export function timing() {
   const s = S || {}, pm = s.pageMs || {}, med = (a) => { const v = [...a].sort((x, y) => x - y); return v.length ? v[Math.floor(v.length / 2)] / 1000 : null; };
@@ -159,7 +159,7 @@ function view(step) {
       : item('role', 'Which fits you best? If more than one fits, choose the first.', radios('role', [...study().strata.map((g) => ROLE[g]), 'None of these']))}${warn()}${go()}`;
     case 'criteria': return `<h1>How you would judge a new health technology</h1><p class="read mute">There are no right answers. Use your own words.</p>
       ${item('c1', 'An inventor brings a new health technology to a university. What would you look at before deciding to take it forward?', text('c1'))}
-      ${item('c2', 'Which of these things does your own institution reward you for?', text('c2'))}
+      ${item('c2', 'What performance metrics does your institution or employer reward you for? For example, the targets in your performance contract.', text('c2'))}
       ${item('c3', 'Now imagine your performance contract rewarded you for the things in your first answer. Which of them would you give the most weight when deciding, and why?', text('c3'))}${warn()}${go()}`;
     case 'regime': return `<h1>How your own work is measured</h1>${item('r1', 'Are you assessed on a written performance contract?', radios('r1', ['Yes', 'No', 'Not sure']))}
       ${item('r2', 'How many measures does it carry?', radios('r2', ['None', '1 to 3', '4 to 6', '7 or more']))}
@@ -407,6 +407,8 @@ actions.next = () => {
   if (voiceBlocks()) return;
   const step = steps()[S.at], [k, b] = step.split(':'); const a = readForm(); Object.assign(S.answers, a);
   for (const id of req(k)) if (S.answers[id] == null || S.answers[id] === '' || S.answers[id] === false) return fail('Please answer every question to continue.');
+  // Ranked focus (9 Dec): main, second and third must differ; "None" (the last option of the second and third) may repeat. The main focus's last option is "Other".
+  if (k === 'profile' && S.answers.pt_focus1 != null) { const f = ['pt_focus1', 'pt_focus2', 'pt_focus3'].map((id) => S.answers[id]).filter((v) => v != null && v < 7); if (new Set(f).size < f.length) return fail('Please choose a different focus for each, or None.'); }
   if (k === 'consent') log('consent given', 'information sheet version ' + T.infoSheetVersion);
   if (k === 'attributes' && !lean() && !S.videoOk) { S.videoOk = true; log('video seen', `${Math.round(Math.min(videoSeen(), 999))}s watched before Continue`); }   // 8 Dec (Niall): no minimum watching time; how much was watched is still logged
   if (k === 'screening') {
