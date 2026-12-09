@@ -51,6 +51,12 @@ Console additions (6 Dec): Timing (median per page type, per turn by presentatio
 
 Wording (6 Dec): evidence texts from the case wording review (labels Done, Under way, Missing; the 3 Dec file kept as `content/evidence.2026-12-03.json`); new readiness levels, criterion descriptions, kind descriptions with one shared closing sentence, next steps; and on "What you will see": "A higher score means more of this work is done and has been checked by someone outside the team."
 
+## Criteria question 3 in plain words, version `pilot-candidate-2026-12-10`
+
+- **"How you would judge a new health technology", question 3** (Niall's comment, 9 Dec), was: "If your institution rewarded you for anything on your list, which would you give the most weight?" It now reads: "Now imagine your performance contract rewarded you for the things in your first answer. Which of them would you give the most weight when deciding, and why?"
+- It still measures what the participant would weight if rewarded (C2). The stored answer is still `c3`, so the export is unchanged.
+- **Tests:** 72 code, 10 server and 21 live server tests, and 41 of 41 browser checks.
+
 ## No minimum video time, version `pilot-candidate-2026-12-08`
 
 - **"What you will see":** Continue works at once (Niall, 8 Dec). Before, it waited until 20 seconds of the tutorial video had played (risk S21). How much was watched is still logged, as the event `video seen`.
