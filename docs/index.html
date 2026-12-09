@@ -419,6 +419,9 @@ table.review caption{text-align:left;font-weight:700;padding:0 0 8px}
 /* case wording (6 Dec): "Under way" on one line; an open text grows to fit at the smallest screen instead of cutting off */
 .ev dl{height:auto;min-height:128px;padding:4px 0}.ev dt{flex:0 0 78px;white-space:nowrap}
 .cell .val>b{flex:none;white-space:nowrap}
+
+/* How you are paid (Niall, 9 Dec): short lines, bold lead */
+.paylist{margin:0;padding-left:1.2em;display:grid;gap:10px;font-size:var(--b);line-height:1.45}.paylist li::marker{color:var(--ink-2)}
 </style>
 <header class="shell"><div class="wrap"><b>Phase 2 platform</b><span class="tag">Prototype, no real data</span><nav id="nav" aria-label="Sections"></nav></div></header>
 <div id="app"></div>
@@ -1903,7 +1906,13 @@ function view(step) {
       <div class="card"><table><tbody>${['tr', ...DIMS, 'cost'].map((a) => `<tr data-line="${a}"><td style="width:36%"><b>${ATTR[a].name}</b></td><td>${ATTR[a].help}</td></tr>`).join('')}</tbody></table></div><p class="read" data-line="higher"><b>${PAGE_LINES.higher}</b></p>
       <div class="grid2"><div class="card stack gap8" data-line="scored"><h3>As a score</h3><p><b>${p.scores.fit}</b> out of 10${lean() ? '' : S.plan?.vizForm === 'bars' ? ', with a bar' : ', and as a shape on a radar'}.</p></div><div class="card stack gap8" data-line="narrative"><h3>As evidence you open</h3><p class="small">${narrative(p, 'fit')}</p></div></div>${warn()}${go()}`; }
     case 'practice': return taskScreen({ practice: true, presentation: b });
-    case 'pay': { const pay = PAY[S.stratum]; return `<h1>How you are paid</h1><div class="card stack"><p><b>${rand(pay.base)} for finishing.</b> This is yours whatever you choose.</p><p><b>Plus a bonus, about ${rand(pay.perf)} on average.</b> Each choice adds to it or takes from it. Before each round you sign a short agreement that sets out what that round pays for.</p><p><b>You see what you earned once, in a review at the end.</b> Nothing is added up on screen while you choose.</p><p>${payRule() === 'draw' ? '<b>One part of the session is drawn at random</b> at the end, and its bonus is paid three times over.' : 'Every round counts.'}</p><p>A few turns are unpaid checks that people are reading. They are not marked, so treat every turn as one that counts.</p><p>After the paid tasks come a few questions. They are not paid.</p></div>
+    case 'pay': { const pay = PAY[S.stratum]; return `<h1>How you are paid</h1><div class="card"><ul class="paylist">
+      <li><b>${rand(pay.base)} for finishing</b>, whatever you choose.</li>
+      <li><b>Plus a bonus of about ${rand(pay.perf)}</b> on average. Each choice can raise or lower it. Before each round, a short agreement tells you what that round pays for.</li>
+      <li><b>You see your earnings once, at the end.</b> No running total is shown while you choose.</li>
+      <li>${payRule() === 'draw' ? '<b>One part of the session is drawn at random</b> at the end, and its bonus is paid three times over.' : '<b>Every round counts.</b>'}</li>
+      <li>A few turns are unpaid reading checks. You can’t tell which, so treat every turn as paid.</li>
+      <li>The questions after the paid tasks are not paid.</li></ul></div>
       ${item('p1', 'What is the least you can earn if you finish?', radios('p1', ['Nothing', rand(pay.base), rand(pay.base + pay.perf)]))}${warn()}${go()}`; }
     case 'intro': { if (agreeMode()) return agreementHTML(+b); const bl = S.plan.blocks[+b], sc = PAY[S.stratum].scale / 100, bases = blockBases(DESIGN, st, S.plan.arm, S.stratum); const tr = Math.round(REWARD.trPerLevel * bl.weight / 100 * sc); const use = st.weights.map((w) => w ? `It adds ${rand(Math.round(REWARD.trPerLevel * w / 100 * sc), true)} a level` : 'It adds nothing');
       const bon = SET.moneyAttr ? (SET.levels?.bonus || []).map((x) => Math.round(x * sc)) : [];

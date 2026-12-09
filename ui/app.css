@@ -414,3 +414,6 @@ table.review caption{text-align:left;font-weight:700;padding:0 0 8px}
 /* case wording (6 Dec): "Under way" on one line; an open text grows to fit at the smallest screen instead of cutting off */
 .ev dl{height:auto;min-height:128px;padding:4px 0}.ev dt{flex:0 0 78px;white-space:nowrap}
 .cell .val>b{flex:none;white-space:nowrap}
+
+/* How you are paid (Niall, 9 Dec): short lines, bold lead */
+.paylist{margin:0;padding-left:1.2em;display:grid;gap:10px;font-size:var(--b);line-height:1.45}.paylist li::marker{color:var(--ink-2)}

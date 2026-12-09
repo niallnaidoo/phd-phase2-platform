@@ -51,6 +51,14 @@ Console additions (6 Dec): Timing (median per page type, per turn by presentatio
 
 Wording (6 Dec): evidence texts from the case wording review (labels Done, Under way, Missing; the 3 Dec file kept as `content/evidence.2026-12-03.json`); new readiness levels, criterion descriptions, kind descriptions with one shared closing sentence, next steps; and on "What you will see": "A higher score means more of this work is done and has been checked by someone outside the team."
 
+## "How you are paid" in short lines, version `pilot-candidate-2026-12-10f`
+
+Niall's artifact comment, 9 Dec: easier to read, without adding words. The page is now six short bulleted lines, each led in bold, about 79 words (was about 110 in five paragraphs).
+- The meaning is unchanged: R250 (or the student amount) for finishing; a bonus of about the same on average that choices raise or lower; an agreement before each round; earnings shown once, at the end; every round counts (or one part is drawn and paid three times); unpaid reading checks that cannot be told apart; and unpaid questions at the end.
+- "Nothing is added up on screen while you choose" now reads "No running total is shown while you choose."
+- The check question and its answers are unchanged.
+- Tests: 72 code, 10 server and 21 live server tests, and 41 of 41 browser checks.
+
 ## Icon cues on the agreement and the strip, version `pilot-candidate-2026-12-10e`
 
 Niall's artifact comment, 9 Dec: the icons should be cues that make the terms easy to understand.
