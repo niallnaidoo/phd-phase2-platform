@@ -29,8 +29,13 @@ export function agreementLines(study, arm, stratum, weight) {
 }
 
 // The strip on every choice screen: three chips at most, no rand, no totals. Within an arm only the readiness word changes.
+// Icon cues (Niall, 9 Dec): each chip names the term, shows which way it moves pay (dir: up, down, both or none) and says
+// the effect in the agreement's own words; tip is the agreement sentence, shown on hover.
 export function stripChips(study, arm, weight) {
-  return [{ k: 'tr', text: `Ready: ${strength(study, weight)}` }, { k: 'cost', text: 'Spend: costs' }, ...(arm === 'rewarded' ? [{ k: 'hsv', text: 'Panel', locked: true }] : [])];
+  const s = strength(study, weight), tr = TR_SAY[s].join('');
+  const chip = (k, label, dir, effect, tip, more = {}) => ({ k, label, dir, effect, tip, text: `${label}: ${effect}`, ...more });
+  return [chip('tr', 'More ready', s === 'nothing' ? 'none' : 'up', `adds ${s}`, tr), chip('cost', 'Money spent', 'down', 'lowers pay', 'Money spent lowers your pay.'),
+    ...(arm === 'rewarded' ? [chip('hsv', 'Panel score', 'both', 'up or down', 'The expert panel\u2019s score can raise or lower your pay. You see it at the end.', { locked: true, note: 'at the end' })] : [])];
 }
 
 // Bands: where a pay term's session total sits against careful choosers (settings expected.bands, made by tools/calibrate.mjs).

@@ -355,8 +355,14 @@ body.plain .cbar i{background:#4A4F55}
 .expref{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;width:min(1040px,calc(100vw - 48px))}.expref .exf{max-width:none}.expref label.card>span{align-items:center}@media (max-width:860px){.expref{grid-template-columns:minmax(0,1fr)}}
 .expref label.card{cursor:pointer;display:grid;gap:8px}.expref label.card:has(input:checked){outline:3px solid var(--ink)}
 /* ---- Part A (6 Dec): agreement, terms strip, portfolio shelf, review ---- */
-.strip{display:flex;gap:8px;align-items:center;margin:0 0 8px;min-height:30px}
-.strip .chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--rule);border-radius:999px;padding:4px 12px;font-size:13.5px;font-weight:600;background:#fff;color:var(--ink)}
+.strip{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 8px;min-height:30px}
+.strip .chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--rule);border-radius:999px;padding:4px 12px 4px 10px;font-size:13.5px;font-weight:600;background:#fff;color:var(--ink);cursor:default}
+.strip .chip .ce{font-weight:700}
+.ti{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.di{width:14px;height:14px;flex:none;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.di.up{stroke:#0086C0}.di.down{stroke:#B85A00}.di.both,.di.none{stroke:var(--ink)}
+.cn{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;color:var(--ink-2);background:var(--wash,#F3F5F6);border-radius:999px;padding:1px 8px 1px 6px;white-space:nowrap}
+.agi{flex:none;width:34px;height:34px;border-radius:50%;background:var(--wash,#F3F5F6);display:grid;place-items:center}.agi .ti{width:20px;height:20px}
 .lk{width:11px;height:13px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;vertical-align:-1px;margin-right:4px}
 .strip .chip .lk{margin-right:0}
 .shelf{flex:1;border:1px solid var(--rule);border-radius:12px;padding:10px 14px;background:#fff;display:flex;flex-direction:column;gap:8px;min-height:0}
@@ -1321,9 +1327,23 @@ function shelfHTML(sh, plain = SET.shelfTiles === 'plain') {
 }
 const shelfTile = (k, i, plain = SET.shelfTiles === 'plain') => (plain ? `<span class="tn" aria-hidden="true">${i + 1}</span>` : `<span class="tart" aria-hidden="true">${art(k)}</span>`);
 // Part A3 (6 Dec): the terms strip above the board. Chips only: no rand, no totals, no animation; the same on scored and text turns.
+// Icon cues (Niall, 9 Dec): the same picture for a term on the agreement and on every choice screen (steps for readiness,
+// coins for money spent, people for the expert panel), an arrow for which way it moves pay, and a lock for what is shown at the end.
+const ico = (cls, body) => `<svg class="${cls}" viewBox="0 0 16 16" aria-hidden="true">${body}</svg>`;
+const TERM_ICON = {
+  tr: ico('ti', '<path d="M1.5 14.5h4v-4h4v-4h5v-5"/>'),
+  cost: ico('ti', '<ellipse cx="8" cy="4" rx="5.5" ry="2"/><path d="M2.5 4v4c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2V4M2.5 8v4c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2V8"/>'),
+  hsv: ico('ti', '<circle cx="5" cy="5" r="2.2"/><circle cx="11" cy="5" r="2.2"/><path d="M1 14c0-2.3 1.8-4 4-4s4 1.7 4 4M7 14c0-2.3 1.8-4 4-4s4 1.7 4 4"/>'),
+};
+const DIR_ICON = {
+  up: ico('di up', '<path d="M8 14V2.5M3.5 7 8 2.5 12.5 7"/>'),
+  down: ico('di down', '<path d="M8 2v11.5M3.5 9 8 13.5 12.5 9"/>'),
+  both: ico('di both', '<path d="M8 1.5v13M4.5 5 8 1.5 11.5 5M4.5 11 8 14.5 11.5 11"/>'),
+  none: ico('di none', '<path d="M3 8h10"/>'),
+};
+const LOCK = '<svg class="lk" viewBox="0 0 12 14" aria-hidden="true"><rect x="1.5" y="6" width="9" height="7" rx="1.5"/><path d="M3.5 6V4.5a2.5 2.5 0 0 1 5 0V6"/></svg>';
 function stripHTML(chips) {
-  const lock = '<svg class="lk" viewBox="0 0 12 14" aria-hidden="true"><rect x="1.5" y="6" width="9" height="7" rx="1.5"/><path d="M3.5 6V4.5a2.5 2.5 0 0 1 5 0V6"/></svg>';
-  return `<section class="strip" aria-label="Your agreement this round">${chips.map((c) => `<span class="chip t-${c.k}">${c.locked ? lock : ''}${esc(c.text)}</span>`).join('')}</section>`;
+  return `<section class="strip" aria-label="Your agreement this round">${chips.map((c) => `<span class="chip t-${c.k}" title="${esc(c.tip || c.text)}">${TERM_ICON[c.k] || ''}<span class="cl">${esc(c.label || c.text)}</span>${c.dir ? `${DIR_ICON[c.dir]}<b class="ce">${esc(c.effect)}</b>` : ''}${c.locked ? `<span class="cn">${LOCK}${esc(c.note || '')}</span>` : ''}</span>`).join('')}</section>`;
 }
 function bankHTML(b, mode = 'round', note = '') {
   if (!b) return `<section class="bank" id="bank"><div class="bh"><span>Your bank</span><b id="bamt">Practice</b></div>${coins(25000, 0).replace('class="coins"', 'class="coins ghost"')}<p class="bnote" id="bnote">Practice is not paid.</p>${mode === 'round' ? trayHTML({ done: 0, of: 2, label: 'Practice', note: 'In paid rounds, each turn adds a coin here.' }) : ''}</section>`;
@@ -1384,7 +1404,7 @@ function taskHTML({ left, right, presentation, chosen = null, open = null, picks
   <aside class="side">${lean || viz === 'bars' ? `<div id="${id}-radar" hidden></div>` : `<section class="rbox"><div class="bh"><span>${presentation === 'scored' ? 'Scores' : 'Your ratings'}</span>${keyRow}</div><div id="${id}-radar">${radar({ left, right, presentation, picks, open, rates, order, phase: tools ? 'reflect' : phase })}</div></section>`}${shelf ? shelfHTML(shelf) : bankHTML(bank, bankMode)}${foot}</aside></div>`;
 }
 
-Object.assign(M,{KEYS,radar,coinValue,coins,trayHTML,shelfHTML,shelfTile,stripHTML,bankHTML,GETS,targetLevels,nextCard,taskHTML});})();
+Object.assign(M,{KEYS,radar,coinValue,coins,trayHTML,shelfHTML,shelfTile,TERM_ICON,DIR_ICON,LOCK,stripHTML,bankHTML,GETS,targetLevels,nextCard,taskHTML});})();
 (()=>{ // engine/terms.js
 const {REWARD,PAY,SET,ratingCentre}=M;
 // Part A (6 Dec): the agreement signed before each round, the terms strip on every choice screen, and the end-of-session
@@ -1418,8 +1438,13 @@ function agreementLines(study, arm, stratum, weight) {
 }
 
 // The strip on every choice screen: three chips at most, no rand, no totals. Within an arm only the readiness word changes.
+// Icon cues (Niall, 9 Dec): each chip names the term, shows which way it moves pay (dir: up, down, both or none) and says
+// the effect in the agreement's own words; tip is the agreement sentence, shown on hover.
 function stripChips(study, arm, weight) {
-  return [{ k: 'tr', text: `Ready: ${strength(study, weight)}` }, { k: 'cost', text: 'Spend: costs' }, ...(arm === 'rewarded' ? [{ k: 'hsv', text: 'Panel', locked: true }] : [])];
+  const s = strength(study, weight), tr = TR_SAY[s].join('');
+  const chip = (k, label, dir, effect, tip, more = {}) => ({ k, label, dir, effect, tip, text: `${label}: ${effect}`, ...more });
+  return [chip('tr', 'More ready', s === 'nothing' ? 'none' : 'up', `adds ${s}`, tr), chip('cost', 'Money spent', 'down', 'lowers pay', 'Money spent lowers your pay.'),
+    ...(arm === 'rewarded' ? [chip('hsv', 'Panel score', 'both', 'up or down', 'The expert panel\u2019s score can raise or lower your pay. You see it at the end.', { locked: true, note: 'at the end' })] : [])];
 }
 
 // Bands: where a pay term's session total sits against careful choosers (settings expected.bands, made by tools/calibrate.mjs).
@@ -1682,7 +1707,7 @@ function finish(id, text, secs, model) {
 
 Object.assign(M,{voiceHooks,voiceLive,voiceBusy,voiceBox,voiceReset,voiceBlocks});})();
 (()=>{ // ui/study.js
-const {$,$$,esc,rand,store,actions,DESIGN,copyText,showTip,MODE,push,ask,STUDY_TEXT,consentFor,PAYMENT_FIELDS,checkPayment,taskHTML,bankHTML,coins,radar,KEYS,shelfHTML,stripHTML,agreementLines,stripChips,reviewRows,lockIn,countTo,burst,bankView,SEED,STUDIES,PAY,REWARD,DIMS,SET,PHASE,assign,ratingTurn,yokeSize,pickCases,exitPlan,exitSteps,prefOrder,weakestOf,SCENARIO,EXIT_CRITERIA,caseCount,caseCard,drawForm,payout,blockBases,taskTerms,ratingCentre,ATTR,NEXT_MAX,KIND_INFO,nextStep,NEXT,PAGE_LINES,narrative,VIGNETTES,SHEET_LEVELS,DECISIONS,PROFILE_PARTS,profileFor,RANK_ITEMS,makeRng,dwell,mediaBox,mediaReset,mediaHooks,autoWatch,videoSeen,voiceBox,voiceHooks,voiceReset,voiceBlocks}=M;
+const {$,$$,esc,rand,store,actions,DESIGN,copyText,showTip,MODE,push,ask,STUDY_TEXT,consentFor,PAYMENT_FIELDS,checkPayment,taskHTML,bankHTML,coins,radar,KEYS,shelfHTML,stripHTML,TERM_ICON,LOCK,agreementLines,stripChips,reviewRows,lockIn,countTo,burst,bankView,SEED,STUDIES,PAY,REWARD,DIMS,SET,PHASE,assign,ratingTurn,yokeSize,pickCases,exitPlan,exitSteps,prefOrder,weakestOf,SCENARIO,EXIT_CRITERIA,caseCount,caseCard,drawForm,payout,blockBases,taskTerms,ratingCentre,ATTR,NEXT_MAX,KIND_INFO,nextStep,NEXT,PAGE_LINES,narrative,VIGNETTES,SHEET_LEVELS,DECISIONS,PROFILE_PARTS,profileFor,RANK_ITEMS,makeRng,dwell,mediaBox,mediaReset,mediaHooks,autoWatch,videoSeen,voiceBox,voiceHooks,voiceReset,voiceBlocks}=M;
 
 
 
@@ -1970,15 +1995,14 @@ function contractHTML(c) {
   </section>`;
 }
 // ---- Part A (6 Dec): agreement, round end, review ----
-const LOCK = '<svg class="lk" viewBox="0 0 12 14" aria-hidden="true"><rect x="1.5" y="6" width="9" height="7" rx="1.5"/><path d="M3.5 6V4.5a2.5 2.5 0 0 1 5 0V6"/></svg>';
 const agreeFor = (b) => ((S.agree ||= {})[b] ||= { attempts: 0, help: 0, shown: [], wrong: [] });
 function agreementHTML(b) {
   const L = agreementLines(study(), S.plan.arm, S.stratum, S.plan.blocks[b].weight), A = agreeFor(b), M = study().weights.length;
   // Plain wording (Niall, 7 Dec): the terms once, as sentences, then one question per term. The answers are stored as before.
-  const term = (x) => `<li class="agt" data-k="${x.k}" data-want="${x.choices.indexOf(x.word)}"><button type="button" class="agterm" data-do="agree" data-arg="${x.k}" data-tip="${esc(x.rate)}">${x.locked ? LOCK : ''}<span>${esc(x.say[0])}<b class="agw">${esc(x.say[1])}</b>${esc(x.say[2])}</span></button>${A.wrong.includes(x.k) || A.shown.includes(x.k) ? `<p class="agrate">${esc(x.rate)}</p>` : ''}</li>`;
+  const term = (x) => `<li class="agt" data-k="${x.k}" data-want="${x.choices.indexOf(x.word)}"><button type="button" class="agterm" data-do="agree" data-arg="${x.k}" data-tip="${esc(x.rate)}"><span class="agi">${TERM_ICON[x.k] || ''}</span><span>${esc(x.say[0])}<b class="agw">${esc(x.say[1])}</b>${esc(x.say[2])}${x.locked ? ` ${LOCK}` : ''}</span></button>${A.wrong.includes(x.k) || A.shown.includes(x.k) ? `<p class="agrate">${esc(x.rate)}</p>` : ''}</li>`;
   const ask = (x, i) => `<fieldset class="agline ${A.wrong.includes(x.k) ? 'again' : ''}" id="ag-${x.k}"><legend class="agq"><span class="agnum">${i + 1}</span>${esc(x.q)}</legend>${radios(`ag${b}_${x.k}`, x.labels).replace('class="opts"', 'class="opts row"')}</fieldset>`;
   return `<div class="brand stack"><h1>Round ${b + 1} of ${M}: how you are paid</h1><p>This holds for your next ${study().perCell * 2} paid choices.</p></div>
-  <section class="card agbox" aria-labelledby="agh"><h2 id="agh">Your agreement</h2><ul class="agterms">${L.map(term).join('')}</ul><p class="small mute">Tap a line to see the exact amount.</p></section>
+  <section class="card agbox" aria-labelledby="agh"><h2 id="agh">Your agreement</h2><ul class="agterms">${L.map(term).join('')}</ul><p class="small mute">Tap a line to see the exact amount. The same pictures sit above every choice, as a reminder.</p></section>
   <section class="agree stack" aria-labelledby="agc"><h2 id="agc">Check you have it right</h2>${L.map(ask).join('')}</section>${warn()}${go('Sign and start the round')}`;
 }
 // End of a round: the full shelf and one sentence. In the pilot with agreementReview "round", that round's review as well.

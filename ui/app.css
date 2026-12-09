@@ -354,8 +354,14 @@ body.plain .cbar i{background:#4A4F55}
 .expref{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;width:min(1040px,calc(100vw - 48px))}.expref .exf{max-width:none}.expref label.card>span{align-items:center}@media (max-width:860px){.expref{grid-template-columns:minmax(0,1fr)}}
 .expref label.card{cursor:pointer;display:grid;gap:8px}.expref label.card:has(input:checked){outline:3px solid var(--ink)}
 /* ---- Part A (6 Dec): agreement, terms strip, portfolio shelf, review ---- */
-.strip{display:flex;gap:8px;align-items:center;margin:0 0 8px;min-height:30px}
-.strip .chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--rule);border-radius:999px;padding:4px 12px;font-size:13.5px;font-weight:600;background:#fff;color:var(--ink)}
+.strip{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 8px;min-height:30px}
+.strip .chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--rule);border-radius:999px;padding:4px 12px 4px 10px;font-size:13.5px;font-weight:600;background:#fff;color:var(--ink);cursor:default}
+.strip .chip .ce{font-weight:700}
+.ti{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.di{width:14px;height:14px;flex:none;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.di.up{stroke:#0086C0}.di.down{stroke:#B85A00}.di.both,.di.none{stroke:var(--ink)}
+.cn{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;color:var(--ink-2);background:var(--wash,#F3F5F6);border-radius:999px;padding:1px 8px 1px 6px;white-space:nowrap}
+.agi{flex:none;width:34px;height:34px;border-radius:50%;background:var(--wash,#F3F5F6);display:grid;place-items:center}.agi .ti{width:20px;height:20px}
 .lk{width:11px;height:13px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;vertical-align:-1px;margin-right:4px}
 .strip .chip .lk{margin-right:0}
 .shelf{flex:1;border:1px solid var(--rule);border-radius:12px;padding:10px 14px;background:#fff;display:flex;flex-direction:column;gap:8px;min-height:0}

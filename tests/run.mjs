@@ -295,7 +295,7 @@ test('A8: within an arm, the strip differs between rounds only in the readiness 
   let k = 0;
   for (const s of Object.values(STUDIES)) for (const arm of ['rewarded', 'unrewarded']) {
     const all = s.weights.map((w) => TERMS.stripChips(s, arm, w));
-    for (const c of all) { assert.deepEqual(c.filter((x) => x.k !== 'tr'), all[0].filter((x) => x.k !== 'tr')); assert.match(c.find((x) => x.k === 'tr').text, /^Ready: (nothing|some|a lot)$/); k++; }
+    for (const c of all) { assert.deepEqual(c.filter((x) => x.k !== 'tr'), all[0].filter((x) => x.k !== 'tr')); assert.match(c.find((x) => x.k === 'tr').text, /^More ready: adds (nothing|some|a lot)$/); assert(c.every((x) => x.label && x.dir && x.effect && x.tip)); k++; }
     for (const w of s.weights) assert(!PAYCENTS.test(BOARD.stripHTML(TERMS.stripChips(s, arm, w))));
   }
   return `${k} strips, rand-free`;

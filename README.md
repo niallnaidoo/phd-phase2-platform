@@ -51,6 +51,20 @@ Console additions (6 Dec): Timing (median per page type, per turn by presentatio
 
 Wording (6 Dec): evidence texts from the case wording review (labels Done, Under way, Missing; the 3 Dec file kept as `content/evidence.2026-12-03.json`); new readiness levels, criterion descriptions, kind descriptions with one shared closing sentence, next steps; and on "What you will see": "A higher score means more of this work is done and has been checked by someone outside the team."
 
+## Icon cues on the agreement and the strip, version `pilot-candidate-2026-12-10e`
+
+Niall's artifact comment, 9 Dec: the icons should be cues that make the terms easy to understand.
+- **One picture per pay term**, used both in the agreement and in the strip above every choice (`TERM_ICON` in `ui/board.js`): steps for readiness, coins for money spent, two people for the expert panel. The agreement adds a line: "The same pictures sit above every choice, as a reminder."
+- **The strip now says what each term does.** Each chip shows a picture, the term's name, an arrow for which way it moves pay, and the effect in the agreement's own words:
+  - "More ready ↑ adds a lot" (or "adds some"; "adds nothing" gets a flat line)
+  - "Money spent ↓ lowers pay"
+  - Rewarded arm only: "Panel score ↕ up or down", with a lock and "at the end"
+  
+  Up arrows are blue and down arrows orange, the same colours as the review table. Hovering a chip shows the full agreement sentence. The old chips read "Ready: a lot", "Spend: costs" and "Panel".
+- **Unchanged:** still no rand amounts or totals on the strip, and the unrewarded arm still has no panel chip. Within an arm, only the readiness word changes between rounds.
+- **Video:** the tutorial video still shows the old chips until it is rendered again.
+- **Tests:** 72 code, 10 server and 21 live server tests, and 41 of 41 browser checks. The strip test now checks the new wording. In a browser, the strip fits at the smallest supported width (1100 px) in both arms.
+
 ## "Performance metrics or KPIs" on the measured page, version `pilot-candidate-2026-12-10d`
 
 Niall's artifact comment, 9 Dec. On "How your own work is measured":

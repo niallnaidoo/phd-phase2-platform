@@ -53,9 +53,23 @@ export function shelfHTML(sh, plain = SET.shelfTiles === 'plain') {
 }
 export const shelfTile = (k, i, plain = SET.shelfTiles === 'plain') => (plain ? `<span class="tn" aria-hidden="true">${i + 1}</span>` : `<span class="tart" aria-hidden="true">${art(k)}</span>`);
 // Part A3 (6 Dec): the terms strip above the board. Chips only: no rand, no totals, no animation; the same on scored and text turns.
+// Icon cues (Niall, 9 Dec): the same picture for a term on the agreement and on every choice screen (steps for readiness,
+// coins for money spent, people for the expert panel), an arrow for which way it moves pay, and a lock for what is shown at the end.
+const ico = (cls, body) => `<svg class="${cls}" viewBox="0 0 16 16" aria-hidden="true">${body}</svg>`;
+export const TERM_ICON = {
+  tr: ico('ti', '<path d="M1.5 14.5h4v-4h4v-4h5v-5"/>'),
+  cost: ico('ti', '<ellipse cx="8" cy="4" rx="5.5" ry="2"/><path d="M2.5 4v4c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2V4M2.5 8v4c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2V8"/>'),
+  hsv: ico('ti', '<circle cx="5" cy="5" r="2.2"/><circle cx="11" cy="5" r="2.2"/><path d="M1 14c0-2.3 1.8-4 4-4s4 1.7 4 4M7 14c0-2.3 1.8-4 4-4s4 1.7 4 4"/>'),
+};
+export const DIR_ICON = {
+  up: ico('di up', '<path d="M8 14V2.5M3.5 7 8 2.5 12.5 7"/>'),
+  down: ico('di down', '<path d="M8 2v11.5M3.5 9 8 13.5 12.5 9"/>'),
+  both: ico('di both', '<path d="M8 1.5v13M4.5 5 8 1.5 11.5 5M4.5 11 8 14.5 11.5 11"/>'),
+  none: ico('di none', '<path d="M3 8h10"/>'),
+};
+export const LOCK = '<svg class="lk" viewBox="0 0 12 14" aria-hidden="true"><rect x="1.5" y="6" width="9" height="7" rx="1.5"/><path d="M3.5 6V4.5a2.5 2.5 0 0 1 5 0V6"/></svg>';
 export function stripHTML(chips) {
-  const lock = '<svg class="lk" viewBox="0 0 12 14" aria-hidden="true"><rect x="1.5" y="6" width="9" height="7" rx="1.5"/><path d="M3.5 6V4.5a2.5 2.5 0 0 1 5 0V6"/></svg>';
-  return `<section class="strip" aria-label="Your agreement this round">${chips.map((c) => `<span class="chip t-${c.k}">${c.locked ? lock : ''}${esc(c.text)}</span>`).join('')}</section>`;
+  return `<section class="strip" aria-label="Your agreement this round">${chips.map((c) => `<span class="chip t-${c.k}" title="${esc(c.tip || c.text)}">${TERM_ICON[c.k] || ''}<span class="cl">${esc(c.label || c.text)}</span>${c.dir ? `${DIR_ICON[c.dir]}<b class="ce">${esc(c.effect)}</b>` : ''}${c.locked ? `<span class="cn">${LOCK}${esc(c.note || '')}</span>` : ''}</span>`).join('')}</section>`;
 }
 export function bankHTML(b, mode = 'round', note = '') {
   if (!b) return `<section class="bank" id="bank"><div class="bh"><span>Your bank</span><b id="bamt">Practice</b></div>${coins(25000, 0).replace('class="coins"', 'class="coins ghost"')}<p class="bnote" id="bnote">Practice is not paid.</p>${mode === 'round' ? trayHTML({ done: 0, of: 2, label: 'Practice', note: 'In paid rounds, each turn adds a coin here.' }) : ''}</section>`;

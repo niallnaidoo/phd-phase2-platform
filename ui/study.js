@@ -1,7 +1,7 @@
 import { $, $$, esc, rand, store, actions, DESIGN, copyText, showTip, MODE } from './core.js';
 import { push, ask } from './sync.js';
 import { STUDY_TEXT, consentFor, PAYMENT_FIELDS, checkPayment } from '../engine/text.js';
-import { taskHTML, bankHTML, coins, radar, KEYS, shelfHTML, stripHTML } from './board.js';
+import { taskHTML, bankHTML, coins, radar, KEYS, shelfHTML, stripHTML, TERM_ICON, LOCK } from './board.js';
 import { agreementLines, stripChips, reviewRows } from '../engine/terms.js';
 import { lockIn, countTo, burst } from './game.js';
 import { bankView } from '../engine/bank.js';
@@ -285,15 +285,14 @@ function contractHTML(c) {
   </section>`;
 }
 // ---- Part A (6 Dec): agreement, round end, review ----
-const LOCK = '<svg class="lk" viewBox="0 0 12 14" aria-hidden="true"><rect x="1.5" y="6" width="9" height="7" rx="1.5"/><path d="M3.5 6V4.5a2.5 2.5 0 0 1 5 0V6"/></svg>';
 const agreeFor = (b) => ((S.agree ||= {})[b] ||= { attempts: 0, help: 0, shown: [], wrong: [] });
 function agreementHTML(b) {
   const L = agreementLines(study(), S.plan.arm, S.stratum, S.plan.blocks[b].weight), A = agreeFor(b), M = study().weights.length;
   // Plain wording (Niall, 7 Dec): the terms once, as sentences, then one question per term. The answers are stored as before.
-  const term = (x) => `<li class="agt" data-k="${x.k}" data-want="${x.choices.indexOf(x.word)}"><button type="button" class="agterm" data-do="agree" data-arg="${x.k}" data-tip="${esc(x.rate)}">${x.locked ? LOCK : ''}<span>${esc(x.say[0])}<b class="agw">${esc(x.say[1])}</b>${esc(x.say[2])}</span></button>${A.wrong.includes(x.k) || A.shown.includes(x.k) ? `<p class="agrate">${esc(x.rate)}</p>` : ''}</li>`;
+  const term = (x) => `<li class="agt" data-k="${x.k}" data-want="${x.choices.indexOf(x.word)}"><button type="button" class="agterm" data-do="agree" data-arg="${x.k}" data-tip="${esc(x.rate)}"><span class="agi">${TERM_ICON[x.k] || ''}</span><span>${esc(x.say[0])}<b class="agw">${esc(x.say[1])}</b>${esc(x.say[2])}${x.locked ? ` ${LOCK}` : ''}</span></button>${A.wrong.includes(x.k) || A.shown.includes(x.k) ? `<p class="agrate">${esc(x.rate)}</p>` : ''}</li>`;
   const ask = (x, i) => `<fieldset class="agline ${A.wrong.includes(x.k) ? 'again' : ''}" id="ag-${x.k}"><legend class="agq"><span class="agnum">${i + 1}</span>${esc(x.q)}</legend>${radios(`ag${b}_${x.k}`, x.labels).replace('class="opts"', 'class="opts row"')}</fieldset>`;
   return `<div class="brand stack"><h1>Round ${b + 1} of ${M}: how you are paid</h1><p>This holds for your next ${study().perCell * 2} paid choices.</p></div>
-  <section class="card agbox" aria-labelledby="agh"><h2 id="agh">Your agreement</h2><ul class="agterms">${L.map(term).join('')}</ul><p class="small mute">Tap a line to see the exact amount.</p></section>
+  <section class="card agbox" aria-labelledby="agh"><h2 id="agh">Your agreement</h2><ul class="agterms">${L.map(term).join('')}</ul><p class="small mute">Tap a line to see the exact amount. The same pictures sit above every choice, as a reminder.</p></section>
   <section class="agree stack" aria-labelledby="agc"><h2 id="agc">Check you have it right</h2>${L.map(ask).join('')}</section>${warn()}${go('Sign and start the round')}`;
 }
 // End of a round: the full shelf and one sentence. In the pilot with agreementReview "round", that round's review as well.
