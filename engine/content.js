@@ -148,8 +148,10 @@ export const PROFILE_PARTS = { you: 'About you', work: 'Your work', office: 'You
 export const PROFILE = [
   { id: 'pa_age', part: 'you', who: 'all', q: 'Age', opts: ['Under 30', '30 to 39', '40 to 49', '50 to 59', '60 or older', 'Prefer not to say'] },
   { id: 'pa_gender', part: 'you', who: 'all', q: 'Gender', opts: ['Woman', 'Man', 'Another way', 'Prefer not to say'] },
-  { id: 'pa_ug', part: 'you', who: 'all', q: 'Main field of your first degree', opts: ['Natural or life sciences', 'Health sciences or medicine', 'Engineering or computing', 'Law', 'Commerce, business or economics', 'Humanities or social sciences', 'No degree', 'Prefer not to say'] },
-  { id: 'pa_pg', part: 'you', who: 'all', q: 'Highest postgraduate qualification you have completed', opts: ['None', 'Honours or postgraduate diploma', 'MBA or other management master’s', 'Master’s in science, engineering or health', 'Other master’s, including law', 'Doctorate in science, engineering or health', 'Other doctorate', 'Prefer not to say'] },
+  // other: the option that opens a short text box (Niall, 9 Dec: "have an add option"); the text exports as <id>_other.
+  { id: 'pa_ug', part: 'you', who: 'all', q: 'Main field of your first degree', other: 6, opts: ['Natural or life sciences', 'Health sciences or medicine', 'Engineering or computing', 'Law', 'Commerce, business or economics', 'Humanities or social sciences', 'Other (add it below)', 'No degree', 'Prefer not to say'] },
+  // Several at once (Niall, 9 Dec): someone may hold both a doctorate and an MBA.
+  { id: 'pa_pg', part: 'you', who: 'all', multi: true, q: 'Postgraduate qualifications you have completed. Tick all that apply.', opts: ['Honours or postgraduate diploma', 'MBA or other management master’s', 'Master’s in science, engineering or health', 'Other master’s, including law', 'Doctorate in science, engineering or health', 'Other doctorate', 'None', 'Prefer not to say'] },
   { id: 'pa_years', part: 'you', who: 'all', q: 'Years in paid work, in total', opts: ['Under 2', '2 to 5', '6 to 10', '11 to 20', 'More than 20'] },
   { id: 'pt_level', part: 'work', who: 'tt', q: 'Your level', opts: ['Officer or analyst', 'Manager', 'Senior manager', 'Head or director of the office', 'Other'] },
   // Role focus, ranked (Niall, 9 Dec): main, second and third, each one click. Same options in the same order, so the three can be compared.
@@ -175,7 +177,9 @@ export const PROFILE = [
   { id: 'pw_health', part: 'work', who: 'other', q: 'Have you worked with health technologies or in health care?', opts: ['No', 'Yes, a little', 'Yes, a lot'] },
   { id: 'pw_tt', part: 'work', who: 'other', q: 'Have you worked with university technology transfer?', opts: ['No', 'Yes, as a client or partner', 'Yes, in an office'] },
 ];
-export const PROFILE_TT = ['A', 'P'];   // strata asked the technology transfer and office questions
+export const PROFILE_TT = ['A', 'P'];
+// Export columns: each question, plus <id>_other after a question with an Other box.
+export const PROFILE_COLS = PROFILE.flatMap((x) => (x.other != null ? [x.id, x.id + '_other'] : [x.id]));   // strata asked the technology transfer and office questions
 export const profileFor = (stratum) => PROFILE.filter((x) => x.who === 'all' || x.who === (PROFILE_TT.includes(stratum) ? 'tt' : 'other'));
 // One person's answers as labels. Multi answers are stored per option (id.k = true) and joined with "; ".
 export function profileRow(stratum, a = {}) {
@@ -183,6 +187,7 @@ export function profileRow(stratum, a = {}) {
   for (const x of PROFILE) {
     const asked = profileFor(stratum).includes(x);
     out[x.id] = !asked ? 'not asked' : x.multi ? x.opts.filter((_, k) => a[`${x.id}.${k}`]).join('; ') || 'none ticked' : a[x.id] == null ? '' : x.opts[a[x.id]];
+    if (x.other != null) out[x.id + '_other'] = !asked ? 'not asked' : a[x.id] === x.other ? String(a[x.id + '_other'] || '').trim().slice(0, 80) : '';
   }
   return out;
 }

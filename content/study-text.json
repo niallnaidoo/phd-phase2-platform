@@ -137,7 +137,7 @@
  },
  "exit": {
   "title": "Looking back at your decisions",
-  "notPay": "These questions do not affect your pay.",
+  "notPay": "These questions do not affect your reward.",
   "intro": "We return to a few of the technologies you took forward. For each, read the scores, then say what you would do in your own office, and what you would do if something changed.",
   "caseOf": "Technology {n} of {of}",
   "youAdvanced": "You took this one forward in the choice rounds.",

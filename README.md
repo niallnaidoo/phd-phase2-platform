@@ -51,6 +51,27 @@ Console additions (6 Dec): Timing (median per page type, per turn by presentatio
 
 Wording (6 Dec): evidence texts from the case wording review (labels Done, Under way, Missing; the 3 Dec file kept as `content/evidence.2026-12-03.json`); new readiness levels, criterion descriptions, kind descriptions with one shared closing sentence, next steps; and on "What you will see": "A higher score means more of this work is done and has been checked by someone outside the team."
 
+## Twelve comments from Niall's review, version `pilot-candidate-2026-12-10j`
+
+Niall's artifact comments, 9 Dec, done together:
+- **Expert panel explained.** The round check and the agreement now add: "The expert panel is a group of independent specialists. After the study, they give each technology you took forward a score out of 10." It is neutral: it says who scores and when, not what they score (`PANEL_DEF` in `engine/terms.js`). Both arms see it on the round check.
+- **Agreement question 3** now reads "Does the expert panel’s score affect your pay?", with answers "Yes, it can raise or lower it" and "No". Question 2, "What does spending money do to your pay?", was already reworded in 10g. Stored answers are unchanged.
+- **Looking back:** "These questions do not affect your pay." now reads "…your reward." This changes that line only.
+- **Score three pieces of evidence (recovery page):**
+  - A clearer opening line.
+  - Each criterion's one-line meaning under its name.
+  - Done, Under way and Missing each on its own line, with a rule between them.
+  - The example on "What you will see" uses the same layout.
+- **Profile:**
+  - "Main field of your first degree" gains "Other (add it below)" and an optional text box, which exports as `pa_ug_other` (80 characters at most, kept only when Other is chosen).
+  - Postgraduate qualifications are now tick-all-that-apply (`pa_pg`), so a doctorate and an MBA can both be recorded.
+  - Profile row A7 in the method text changes is updated to match.
+- **Portfolio:** each tile has a number, and the names of the technologies taken forward are listed under the tiles, newest first; the list scrolls when long. The plain-tile version keeps numbers only, as designed.
+- **Ticks set from scores:** after Lock in on a turn where people read the evidence, the tick goes to the higher-scored technology once both have a score; equal scores give no tick. A tick set by hand is never moved. Ticks set this way are logged and stored apart (`autoPicks`), so hand ticks can still be analysed alone.
+- **First scoring note:** the first time the 1–10 scores appear, a note above the card explains how to score, using only the evidence on the card. "Got it" closes it for good.
+- **Not changed, asked in the thread:** "6 out of 10, make sure this is consistent".
+- **Tests:** 72 code, 10 server and 21 live server tests, and 41 of 41 browser checks; one browser check now looks for "reward". Each change was also checked in a browser.
+
 ## Technology name in the card head fixed, version `pilot-candidate-2026-12-10i`
 
 Niall's artifact comment, 9 Dec ("please fix this", on "Small-molecule medicine").

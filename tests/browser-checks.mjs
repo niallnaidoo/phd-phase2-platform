@@ -272,7 +272,7 @@ check('reviewer page: grey bar present and no script errors', await E(`!!documen
   await E('localStorage.clear()'); await B.go(`${U}/review#study`); await sleep(800);
   await set('#rv-study', '2a'); await sleep(300);
   await set('#rv-jump', 'exit'); await sleep(500);
-  const intro = await E(`document.body.textContent.includes('These questions do not affect your pay.')`);
+  const intro = await E(`document.body.textContent.includes('These questions do not affect your reward.')`);
   await E(`document.querySelector('[data-do=next]').focus()`); await enter();
   const first = await h1();
   // the reading question: focus its first answer, then Enter all the way; the page moves the focus to each next question

@@ -48,8 +48,10 @@ export function trayHTML(t) {
 // included. A tile is the technology's picture, named by its kind (or a number with shelfTiles "plain"): no scores,
 // readiness, cost, budget or pay. sh: { label, of, kinds: [kind of each technology taken forward, in order] }
 export function shelfHTML(sh, plain = SET.shelfTiles === 'plain') {
-  const tile = (k, i) => (plain ? `<span class="tn" aria-hidden="true">${i + 1}</span>` : `<span class="tart" aria-hidden="true">${art(k)}</span>`);
-  return `<section class="shelf" id="shelf" aria-label="${esc(sh.label)}"><div class="bh"><span>${esc(sh.label)}</span></div><ol class="slots ${sh.of > 15 ? 'many' : ''}">${Array.from({ length: sh.of }, (_, i) => { const k = sh.kinds[i]; return `<li class="slot ${k ? 'f' : ''}" data-i="${i}" ${k ? `title="${esc(plain ? `Technology ${i + 1}` : k)}" aria-label="${esc(plain ? `Technology ${i + 1}` : k)}"` : 'aria-label="Empty"'}>${k ? tile(k, i) : ''}</li>`; }).join('')}</ol>${sh.note ? `<p class="bnote">${esc(sh.note)}</p>` : ''}</section>`;
+  const tile = (k, i) => (plain ? `<span class="tn" aria-hidden="true">${i + 1}</span>` : `<span class="tart" aria-hidden="true">${art(k)}</span><span class="tno" aria-hidden="true">${i + 1}</span>`);
+  // Names of what was taken forward (Niall, 9 Dec), numbered to match the tiles; the list scrolls when it is long.
+  const names = plain ? '' : sh.kinds.map((k, i) => (k ? `<li title="${esc(k)}"><b>${i + 1}</b>${esc(k)}</li>` : '')).reverse().join('');   // newest first, so the latest stays in view
+  return `<section class="shelf" id="shelf" aria-label="${esc(sh.label)}"><div class="bh"><span>${esc(sh.label)}</span></div><ol class="slots ${sh.of > 15 ? 'many' : ''}">${Array.from({ length: sh.of }, (_, i) => { const k = sh.kinds[i]; return `<li class="slot ${k ? 'f' : ''}" data-i="${i}" ${k ? `title="${esc(plain ? `Technology ${i + 1}` : k)}" aria-label="${esc(plain ? `Technology ${i + 1}` : k)}"` : 'aria-label="Empty"'}>${k ? tile(k, i) : ''}</li>`; }).join('')}</ol>${names ? `<ol class="shelfnames" aria-hidden="true">${names}</ol>` : ''}${sh.note ? `<p class="bnote">${esc(sh.note)}</p>` : ''}</section>`;
 }
 export const shelfTile = (k, i, plain = SET.shelfTiles === 'plain') => (plain ? `<span class="tn" aria-hidden="true">${i + 1}</span>` : `<span class="tart" aria-hidden="true">${art(k)}</span>`);
 // Part A3 (6 Dec): the terms strip above the board. Chips only: no rand, no totals, no animation; the same on scored and text turns.

@@ -427,6 +427,12 @@ table.review caption{text-align:left;font-weight:700;padding:0 0 8px}
 .who{left:12px;right:12px;gap:6px}.who b{white-space:nowrap}.who .kind{white-space:nowrap;min-width:0}
 @container (max-width:330px){.who .kind{font-size:13px;gap:4px}}
 @container (max-width:290px){.who .kind{font-size:12px}.who .kind i{display:none}}
+.evlist{margin:0;display:grid}.evlist div{display:grid;grid-template-columns:96px 1fr;gap:10px;padding:8px 0;border-top:1px solid var(--rule)}.evlist div:first-child{border-top:0;padding-top:0}.evlist dt{font-weight:700}.evlist dd{margin:0}
+.agdef{margin:-2px 0 6px 44px;font-size:14px;color:var(--ink-2)}
+.otherbox{display:grid;gap:4px;margin-top:8px;max-width:420px}.otherbox input{font:inherit;padding:8px 10px;border:1px solid var(--grey-2);border-radius:8px}
+.shelf .slot{position:relative}.shelf .tno{position:absolute;left:3px;top:1px;font-size:10px;font-weight:700;line-height:1;color:var(--ink-2)}
+.shelfnames{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr;grid-auto-rows:15px;font-size:12px;line-height:15px;color:var(--ink-2);overflow-y:auto;min-height:30px;flex:1 1 0}.shelfnames li{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.shelfnames b{display:inline-block;width:16px;color:var(--ink)}
+.ratehint{display:flex;gap:16px;align-items:flex-start;border:2px solid var(--ink);border-radius:12px;padding:12px 16px;margin:0 0 10px;background:#fff;animation:fadein .2s both}.ratehint p{margin:4px 0 0;font-size:14px;line-height:1.4}.ratehint .btn{flex:none}
 </style></head><body><div id="app"></div><script>'use strict';const M={MODE:"console"};M.ASSETS={"logo":"","clips":{},"video":"","cues":[]};
 (()=>{ // engine/rng.js
 // Seeded random numbers. Same seed and label give the same draws, every time.
@@ -1059,8 +1065,10 @@ const PROFILE_PARTS = { you: 'About you', work: 'Your work', office: 'Your offic
 const PROFILE = [
   { id: 'pa_age', part: 'you', who: 'all', q: 'Age', opts: ['Under 30', '30 to 39', '40 to 49', '50 to 59', '60 or older', 'Prefer not to say'] },
   { id: 'pa_gender', part: 'you', who: 'all', q: 'Gender', opts: ['Woman', 'Man', 'Another way', 'Prefer not to say'] },
-  { id: 'pa_ug', part: 'you', who: 'all', q: 'Main field of your first degree', opts: ['Natural or life sciences', 'Health sciences or medicine', 'Engineering or computing', 'Law', 'Commerce, business or economics', 'Humanities or social sciences', 'No degree', 'Prefer not to say'] },
-  { id: 'pa_pg', part: 'you', who: 'all', q: 'Highest postgraduate qualification you have completed', opts: ['None', 'Honours or postgraduate diploma', 'MBA or other management master’s', 'Master’s in science, engineering or health', 'Other master’s, including law', 'Doctorate in science, engineering or health', 'Other doctorate', 'Prefer not to say'] },
+  // other: the option that opens a short text box (Niall, 9 Dec: "have an add option"); the text exports as <id>_other.
+  { id: 'pa_ug', part: 'you', who: 'all', q: 'Main field of your first degree', other: 6, opts: ['Natural or life sciences', 'Health sciences or medicine', 'Engineering or computing', 'Law', 'Commerce, business or economics', 'Humanities or social sciences', 'Other (add it below)', 'No degree', 'Prefer not to say'] },
+  // Several at once (Niall, 9 Dec): someone may hold both a doctorate and an MBA.
+  { id: 'pa_pg', part: 'you', who: 'all', multi: true, q: 'Postgraduate qualifications you have completed. Tick all that apply.', opts: ['Honours or postgraduate diploma', 'MBA or other management master’s', 'Master’s in science, engineering or health', 'Other master’s, including law', 'Doctorate in science, engineering or health', 'Other doctorate', 'None', 'Prefer not to say'] },
   { id: 'pa_years', part: 'you', who: 'all', q: 'Years in paid work, in total', opts: ['Under 2', '2 to 5', '6 to 10', '11 to 20', 'More than 20'] },
   { id: 'pt_level', part: 'work', who: 'tt', q: 'Your level', opts: ['Officer or analyst', 'Manager', 'Senior manager', 'Head or director of the office', 'Other'] },
   // Role focus, ranked (Niall, 9 Dec): main, second and third, each one click. Same options in the same order, so the three can be compared.
@@ -1086,7 +1094,9 @@ const PROFILE = [
   { id: 'pw_health', part: 'work', who: 'other', q: 'Have you worked with health technologies or in health care?', opts: ['No', 'Yes, a little', 'Yes, a lot'] },
   { id: 'pw_tt', part: 'work', who: 'other', q: 'Have you worked with university technology transfer?', opts: ['No', 'Yes, as a client or partner', 'Yes, in an office'] },
 ];
-const PROFILE_TT = ['A', 'P'];   // strata asked the technology transfer and office questions
+const PROFILE_TT = ['A', 'P'];
+// Export columns: each question, plus <id>_other after a question with an Other box.
+const PROFILE_COLS = PROFILE.flatMap((x) => (x.other != null ? [x.id, x.id + '_other'] : [x.id]));   // strata asked the technology transfer and office questions
 const profileFor = (stratum) => PROFILE.filter((x) => x.who === 'all' || x.who === (PROFILE_TT.includes(stratum) ? 'tt' : 'other'));
 // One person's answers as labels. Multi answers are stored per option (id.k = true) and joined with "; ".
 function profileRow(stratum, a = {}) {
@@ -1094,13 +1104,14 @@ function profileRow(stratum, a = {}) {
   for (const x of PROFILE) {
     const asked = profileFor(stratum).includes(x);
     out[x.id] = !asked ? 'not asked' : x.multi ? x.opts.filter((_, k) => a[`${x.id}.${k}`]).join('; ') || 'none ticked' : a[x.id] == null ? '' : x.opts[a[x.id]];
+    if (x.other != null) out[x.id + '_other'] = !asked ? 'not asked' : a[x.id] === x.other ? String(a[x.id + '_other'] || '').trim().slice(0, 80) : '';
   }
   return out;
 }
 // Office mixes held by fewer than five people could point to one office; such rows are flagged before any file leaves.
 const OFFICE_KEYS = ['po_type', 'po_struct', 'po_age', 'po_size'];
 
-Object.assign(M,{TR_TEXT,ATTR,LEVELS,FACTS,NARR,EVIDENCE_INFO,checkEvidence,setEvidence,facts,narrative,NEXT_CRITERIA,checkNextSteps,NEXT,NEXT_CRIT,NEXT_INFO,setNextSteps,KIND_CLOSE,KIND_INFO,RANK_ITEMS,NEXT_MAX,nextStep,PAGE_LINES,TUTORIAL,VIGNETTES,SHEET_LEVELS,DECISIONS,PROFILE_PARTS,PROFILE,PROFILE_TT,profileFor,profileRow,OFFICE_KEYS});})();
+Object.assign(M,{TR_TEXT,ATTR,LEVELS,FACTS,NARR,EVIDENCE_INFO,checkEvidence,setEvidence,facts,narrative,NEXT_CRITERIA,checkNextSteps,NEXT,NEXT_CRIT,NEXT_INFO,setNextSteps,KIND_CLOSE,KIND_INFO,RANK_ITEMS,NEXT_MAX,nextStep,PAGE_LINES,TUTORIAL,VIGNETTES,SHEET_LEVELS,DECISIONS,PROFILE_PARTS,PROFILE,PROFILE_TT,PROFILE_COLS,profileFor,profileRow,OFFICE_KEYS});})();
 (()=>{ // engine/dwell.js
 // Time a panel was open while the browser tab was in use. Pure.
 // events: [{ t, type: 'open'|'close'|'blur'|'focus', key }] in time order

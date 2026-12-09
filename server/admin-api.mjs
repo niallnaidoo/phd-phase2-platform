@@ -6,7 +6,7 @@
 // Every sign-in, export, view of bank details, payment and deletion goes in the audit log.
 import { STUDIES, DIMS, QUOTA, PHASE } from '../engine/config.js';
 import { analysisTable, CODEBOOK, RANK_CODEBOOK, covariates, rareFlags, personRankCols, personRank } from '../engine/export.js';
-import { PROFILE, profileRow, OFFICE_KEYS } from '../engine/content.js';
+import { PROFILE, PROFILE_COLS, profileRow, OFFICE_KEYS } from '../engine/content.js';
 import { DESIGN, capFor } from './study-api.mjs';
 import { SET } from '../engine/config.js';
 import { timingSummary, pilotReport } from '../engine/report.js';
@@ -42,12 +42,12 @@ export function profileCsv(sessions) {
   const rows = withPlan(sessions).map((s) => ({ code: s.code, study: s.study, stratum: s.stratum, arm: s.state.plan.arm, ...profileRow(s.stratum, s.state.answers || {}) }));
   const flags = rareFlags(rows.map((x) => (x.stratum === 'A' || x.stratum === 'P' ? x : {})), OFFICE_KEYS);
   rows.forEach((x, i) => { x.office_rare = x.stratum === 'A' || x.stratum === 'P' ? flags[i] : ''; });
-  const cols = ['code', 'study', 'stratum', 'arm', ...PROFILE.map((x) => x.id), 'office_rare'];
+  const cols = ['code', 'study', 'stratum', 'arm', ...PROFILE_COLS, 'office_rare'];
   return toCsv(cols, rows.map((x) => cols.map((c) => x[c])));
 }
 // One row per person: status, timings and the answers that are not choices (open answers, checks, comprehension).
 export function peopleCsv(sessions) {
-  const keys = [...new Set(withPlan(sessions).flatMap((s) => Object.keys(s.state.answers || {})))].filter((k) => k !== 'rank' && !isExitKey(k) && !PROFILE.some((p) => k === p.id || k.startsWith(p.id + '.'))).sort();
+  const keys = [...new Set(withPlan(sessions).flatMap((s) => Object.keys(s.state.answers || {})))].filter((k) => k !== 'rank' && !isExitKey(k) && !PROFILE.some((p) => k === p.id || k === p.id + '_other' || k.startsWith(p.id + '.'))).sort();
   const cols = ['code', 'study', 'stratum', 'arm', 'matched_pair', 'place', 'status', 'started', 'finished', 'minutes', 'owed_cents', 'pay_rule', 'paid', 'version', ...personRankCols(), ...exitPersonCols(), ...keys.map((k) => 'a_' + k)];
   const iso = (t) => (t ? new Date(t).toISOString() : '');
   return toCsv(cols, withPlan(sessions).map((s) => [s.code, s.study, s.stratum, s.state.plan.arm, s.state.plan.pair, s.idx, s.status, iso(s.placed_at), iso(s.finished_at), s.finished_at ? Math.round((s.finished_at - s.placed_at) / 60000) : '', s.owed ?? '', s.pay?.rule || '', s.paid_at ? 1 : 0, s.state.version || 'full', ...personRank(rankOf(s.state)), ...exitPersonRow(exitPerson(DESIGN, s.code, s.study, s.state)), ...keys.map((k) => { const v = s.state.answers[k]; return Array.isArray(v) ? v.join('; ') : typeof v === 'boolean' ? (v ? 1 : 0) : v; })]));

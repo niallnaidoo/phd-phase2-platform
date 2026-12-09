@@ -1,6 +1,6 @@
 import { $, esc, rand, actions, DESIGN, copyText, store } from './core.js';
 import { STUDIES, PAY, QUOTA, REWARD, DIMS, SEED, SET, PHASE } from '../engine/config.js';
-import { ATTR, NEXT, NARR, FACTS, EVIDENCE_INFO, setEvidence, VIGNETTES, DECISIONS, SHEET_LEVELS, PROFILE, PROFILE_PARTS, profileFor, profileRow, OFFICE_KEYS } from '../engine/content.js';
+import { ATTR, NEXT, NARR, FACTS, EVIDENCE_INFO, setEvidence, VIGNETTES, DECISIONS, SHEET_LEVELS, PROFILE, PROFILE_PARTS, PROFILE_COLS, profileFor, profileRow, OFFICE_KEYS } from '../engine/content.js';
 import { COVARIATES, covariates, rareFlags, analysisTable, CODEBOOK, RANK_CODEBOOK } from '../engine/export.js';
 import { assign } from '../engine/assign.js';
 import { simulate, WORLDS } from '../engine/sim.js';
@@ -152,7 +152,7 @@ function profileRows() {
 function profilePanel() {
   const { src, rows } = profileRows(), flags = rareFlags(rows.map((x) => (x.stratum === 'A' || x.stratum === 'P' ? x : {})), OFFICE_KEYS);
   rows.forEach((x, i) => { x.office_rare = (x.stratum === 'A' || x.stratum === 'P') ? flags[i] : ''; });
-  const cols = ['code', 'study', 'stratum', 'arm', ...PROFILE.map((x) => x.id), 'office_rare'];
+  const cols = ['code', 'study', 'stratum', 'arm', ...PROFILE_COLS, 'office_rare'];
   const tt = rows.filter((x) => x.stratum === 'A' || x.stratum === 'P');
   const share = (id, set) => { const q = PROFILE.find((x) => x.id === id), n = set.filter((x) => x[id] !== 'not asked').length || 1;
     return q.opts.map((o) => [o, set.filter((x) => (q.multi ? String(x[id]).split('; ') : [x[id]]).includes(o)).length]).map(([o, c]) => `<tr><td>${esc(o)}</td><td class="n">${c}</td><td class="n">${Math.round(c / n * 100)}%</td></tr>`).join(''); };
@@ -163,7 +163,7 @@ function profilePanel() {
     ${summary ? `<h3>Technology transfer staff and their offices, at a glance</h3>${summary}` : ''}
     <details><summary class="small">Profile codebook</summary><table><tbody>${PROFILE.map((x) => `<tr><td style="width:120px"><b>${x.id}</b></td><td>${esc(PROFILE_PARTS[x.part])}. ${esc(x.q)} Asked of ${x.who === 'all' ? 'everyone' : x.who === 'tt' ? 'Stratum A and Study 2b' : 'Strata B and C'}${x.multi ? '; tick all that apply, joined with "; "' : ''}. Options: ${x.opts.map(esc).join(' | ')}</td></tr>`).join('')}<tr><td><b>office_rare</b></td><td>1 when fewer than five people share this office type, age and size</td></tr></tbody></table></details>`);
 }
-actions.copyprofile = (_, el) => { const { rows } = profileRows(), flags = rareFlags(rows.map((x) => (x.stratum === 'A' || x.stratum === 'P' ? x : {})), OFFICE_KEYS); const cols = ['code', 'study', 'stratum', 'arm', ...PROFILE.map((x) => x.id), 'office_rare']; rows.forEach((x, i) => { x.office_rare = (x.stratum === 'A' || x.stratum === 'P') ? flags[i] : ''; }); copyText([cols, ...rows.map((x) => cols.map((c) => csvCell(x[c])))].map((l) => l.join(',')).join('\n')); if (el) el.textContent = 'Copied'; };
+actions.copyprofile = (_, el) => { const { rows } = profileRows(), flags = rareFlags(rows.map((x) => (x.stratum === 'A' || x.stratum === 'P' ? x : {})), OFFICE_KEYS); const cols = ['code', 'study', 'stratum', 'arm', ...PROFILE_COLS, 'office_rare']; rows.forEach((x, i) => { x.office_rare = (x.stratum === 'A' || x.stratum === 'P') ? flags[i] : ''; }); copyText([cols, ...rows.map((x) => cols.map((c) => csvCell(x[c])))].map((l) => l.join(',')).join('\n')); if (el) el.textContent = 'Copied'; };
 function exportView() {
   const { cols, rows, src } = exportRows();
   const S = session(), ids = [['c1', 'What they would look at'], ['c2', 'What their institution rewards'], ['c3', 'What they would weight'], ['u4', 'What is missing (2b)']].filter(([id]) => S?.answers?.[id]);

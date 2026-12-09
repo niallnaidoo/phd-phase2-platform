@@ -18,6 +18,8 @@ export const STRENGTHS = ['nothing', 'some', 'a lot'];
 // answers, in the same order as choices, so the stored answer (an index into choices) and its meaning are unchanged.
 // Easier wording (Niall, 9 Dec): "earns you … extra" in place of "adds … pay".
 const TR_SAY = { nothing: ['A more ready technology earns you ', 'nothing', ' extra this round.'], some: ['A more ready technology earns you ', 'some', ' extra.'], 'a lot': ['A more ready technology earns you ', 'a lot', ' extra.'] };
+// What the expert panel is, for people who know nothing about it (Niall, 9 Dec). Neutral: it says who scores and when, not what is scored.
+export const PANEL_DEF = 'The expert panel is a group of independent specialists. After the study, they give each technology you took forward a score out of 10.';
 export function agreementLines(study, arm, stratum, weight) {
   const sc = PAY[stratum].scale / 100;
   const trRate = Math.round(REWARD.trPerLevel * weight / 100 * sc), cRate = Math.round(REWARD.costPer10k * 10 * sc), hRate = Math.round(REWARD.hsvPerPoint * sc);
@@ -25,7 +27,7 @@ export function agreementLines(study, arm, stratum, weight) {
     { k: 'tr', name: 'More ready technology', word: strength(study, weight), choices: STRENGTHS, say: TR_SAY[strength(study, weight)], q: 'How much extra does a more ready technology earn you this round?', labels: ['Nothing', 'Some', 'A lot'], rate: weight ? `Each level of technical readiness above ${REWARD.trFrom} adds ${money(trRate, true)} to your pay in this round.` : 'Technical readiness adds nothing to your pay in this round.' },
     { k: 'cost', name: 'Money spent', word: 'costs you', choices: ['costs you', 'nothing', 'pays you'], say: ['Spending money ', 'lowers', ' your pay.'], q: 'What does spending money do to your pay?', labels: ['Lowers it', 'Nothing', 'Raises it'], rate: `Each R100 000 of cost to the next milestone takes ${money(cRate, true)} off your pay.` },
   ];
-  if (arm === 'rewarded') L.push({ k: 'hsv', name: 'Expert panel score', word: 'adds or takes', locked: true, note: 'opened at the end', choices: ['adds or takes', 'nothing'], say: ['The expert panel\u2019s score ', 'can raise or lower', ' your pay. You only see it at the end.'], q: 'Can the expert panel\u2019s score change your pay?', labels: ['Yes, up or down', 'No'], rate: `Each point of the expert panel score above ${ratingCentre(weight)} adds ${money(hRate, true)}, and each point below takes ${money(hRate, true)}. You see the total at the end.` });
+  if (arm === 'rewarded') L.push({ k: 'hsv', name: 'Expert panel score', word: 'adds or takes', locked: true, note: 'opened at the end', choices: ['adds or takes', 'nothing'], say: ['The expert panel\u2019s score ', 'can raise or lower', ' your pay. You only see it at the end.'], q: 'Does the expert panel\u2019s score affect your pay?', labels: ['Yes, it can raise or lower it', 'No'], explain: PANEL_DEF, rate: `Each point of the expert panel score above ${ratingCentre(weight)} adds ${money(hRate, true)}, and each point below takes ${money(hRate, true)}. You see the total at the end.` });
   return L;
 }
 
