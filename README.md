@@ -51,6 +51,14 @@ Console additions (6 Dec): Timing (median per page type, per turn by presentatio
 
 Wording (6 Dec): evidence texts from the case wording review (labels Done, Under way, Missing; the 3 Dec file kept as `content/evidence.2026-12-03.json`); new readiness levels, criterion descriptions, kind descriptions with one shared closing sentence, next steps; and on "What you will see": "A higher score means more of this work is done and has been checked by someone outside the team."
 
+## "Performance metrics or KPIs" on the measured page, version `pilot-candidate-2026-12-10d`
+
+Niall's artifact comment, 9 Dec. On "How your own work is measured":
+- "How many measures does it carry?" now reads "How many performance metrics or KPIs does it carry?"
+- "Who sets how much each measure counts?" now reads "Who sets how much each metric or KPI counts?"
+
+The answers and codes (`r2`, `r3`) are unchanged; the codebook wording matches. Tests: 72 code, 10 server and 21 live server tests, and 41 of 41 browser checks.
+
 ## Metrics questions worded for each group, version `pilot-candidate-2026-12-10c`
 
 Niall's artifact comment, 9 Dec ("make it dynamic"). Criteria question 2, question 3 and the "How your own work is measured" page now use each group's own words (`METRICS()` in `ui/study.js`). The stored answers (`c2`, `c3`, `r1` to `r3`) are the same in every group.

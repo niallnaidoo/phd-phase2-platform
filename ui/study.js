@@ -175,8 +175,8 @@ function view(step) {
       ${item('c2', METRICS().c2, text('c2'))}
       ${item('c3', METRICS().c3, text('c3'))}${warn()}${go()}`;
     case 'regime': return `<h1>How your own work is measured</h1>${METRICS().regime ? `<p class="read mute">${METRICS().regime}</p>` : ''}${item('r1', 'Are you assessed on a written performance contract?', radios('r1', ['Yes', 'No', 'Not sure']))}
-      ${item('r2', 'How many measures does it carry?', radios('r2', ['None', '1 to 3', '4 to 6', '7 or more']))}
-      ${item('r3', 'Who sets how much each measure counts?', radios('r3', ['I do', 'My manager and I together', 'My manager or institution', 'It is set by law or policy']))}${warn()}${go()}`;
+      ${item('r2', 'How many performance metrics or KPIs does it carry?', radios('r2', ['None', '1 to 3', '4 to 6', '7 or more']))}
+      ${item('r3', 'Who sets how much each metric or KPI counts?', radios('r3', ['I do', 'My manager and I together', 'My manager or institution', 'It is set by law or policy']))}${warn()}${go()}`;
     case 'knowledge': return `<h1>Three short knowledge questions</h1><p class="mute">Guessing is fine. Your answers do not affect your pay.</p>
       ${item('k1', 'What does a technology readiness level describe?', radios('k1', ['How mature the technology is', 'How much money it will make', 'How many patents it has', 'I do not know']))}
       ${item('k2', 'What does a cost-effectiveness study compare?', radios('k2', ['The price of two suppliers', 'The extra cost and extra benefit of one option over another', 'Profit before and after launch', 'I do not know']))}
