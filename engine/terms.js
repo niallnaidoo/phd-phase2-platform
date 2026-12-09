@@ -16,15 +16,16 @@ export const STRENGTHS = ['nothing', 'some', 'a lot'];
 // among them); rate: the one-sentence rand rate shown when the line is tapped, for this person's stratum.
 // Plain wording (7 Dec): say is the agreement sentence (lead, bold word, tail); q and labels are the check question and its
 // answers, in the same order as choices, so the stored answer (an index into choices) and its meaning are unchanged.
-const TR_SAY = { nothing: ['A more ready technology adds ', 'nothing', ' to your pay this round.'], some: ['A more ready technology adds ', 'some', ' pay.'], 'a lot': ['A more ready technology adds ', 'a lot', ' of pay.'] };
+// Easier wording (Niall, 9 Dec): "earns you … extra" in place of "adds … pay".
+const TR_SAY = { nothing: ['A more ready technology earns you ', 'nothing', ' extra this round.'], some: ['A more ready technology earns you ', 'some', ' extra.'], 'a lot': ['A more ready technology earns you ', 'a lot', ' extra.'] };
 export function agreementLines(study, arm, stratum, weight) {
   const sc = PAY[stratum].scale / 100;
   const trRate = Math.round(REWARD.trPerLevel * weight / 100 * sc), cRate = Math.round(REWARD.costPer10k * 10 * sc), hRate = Math.round(REWARD.hsvPerPoint * sc);
   const L = [
-    { k: 'tr', name: 'More ready technology', word: strength(study, weight), choices: STRENGTHS, say: TR_SAY[strength(study, weight)], q: 'How much does a more ready technology add to your pay this round?', labels: ['Nothing', 'Some', 'A lot'], rate: weight ? `Each level of technical readiness above ${REWARD.trFrom} adds ${money(trRate, true)} to your pay in this round.` : 'Technical readiness adds nothing to your pay in this round.' },
-    { k: 'cost', name: 'Money spent', word: 'costs you', choices: ['costs you', 'nothing', 'pays you'], say: ['Money spent ', 'lowers', ' your pay.'], q: 'What does money spent do to your pay?', labels: ['Lowers it', 'Nothing', 'Raises it'], rate: `Each R100 000 of cost to the next milestone takes ${money(cRate, true)} off your pay.` },
+    { k: 'tr', name: 'More ready technology', word: strength(study, weight), choices: STRENGTHS, say: TR_SAY[strength(study, weight)], q: 'How much extra does a more ready technology earn you this round?', labels: ['Nothing', 'Some', 'A lot'], rate: weight ? `Each level of technical readiness above ${REWARD.trFrom} adds ${money(trRate, true)} to your pay in this round.` : 'Technical readiness adds nothing to your pay in this round.' },
+    { k: 'cost', name: 'Money spent', word: 'costs you', choices: ['costs you', 'nothing', 'pays you'], say: ['Spending money ', 'lowers', ' your pay.'], q: 'What does spending money do to your pay?', labels: ['Lowers it', 'Nothing', 'Raises it'], rate: `Each R100 000 of cost to the next milestone takes ${money(cRate, true)} off your pay.` },
   ];
-  if (arm === 'rewarded') L.push({ k: 'hsv', name: 'Expert panel score', word: 'adds or takes', locked: true, note: 'opened at the end', choices: ['adds or takes', 'nothing'], say: ['The expert panel\u2019s score ', 'can raise or lower', ' your pay. You see it at the end.'], q: 'Can the expert panel\u2019s score change your pay?', labels: ['Yes, up or down', 'No'], rate: `Each point of the expert panel score above ${ratingCentre(weight)} adds ${money(hRate, true)}, and each point below takes ${money(hRate, true)}. You see the total at the end.` });
+  if (arm === 'rewarded') L.push({ k: 'hsv', name: 'Expert panel score', word: 'adds or takes', locked: true, note: 'opened at the end', choices: ['adds or takes', 'nothing'], say: ['The expert panel\u2019s score ', 'can raise or lower', ' your pay. You only see it at the end.'], q: 'Can the expert panel\u2019s score change your pay?', labels: ['Yes, up or down', 'No'], rate: `Each point of the expert panel score above ${ratingCentre(weight)} adds ${money(hRate, true)}, and each point below takes ${money(hRate, true)}. You see the total at the end.` });
   return L;
 }
 
@@ -34,8 +35,8 @@ export function agreementLines(study, arm, stratum, weight) {
 export function stripChips(study, arm, weight) {
   const s = strength(study, weight), tr = TR_SAY[s].join('');
   const chip = (k, label, dir, effect, tip, more = {}) => ({ k, label, dir, effect, tip, text: `${label}: ${effect}`, ...more });
-  return [chip('tr', 'More ready', s === 'nothing' ? 'none' : 'up', `adds ${s}`, tr), chip('cost', 'Money spent', 'down', 'lowers pay', 'Money spent lowers your pay.'),
-    ...(arm === 'rewarded' ? [chip('hsv', 'Panel score', 'both', 'up or down', 'The expert panel\u2019s score can raise or lower your pay. You see it at the end.', { locked: true, note: 'at the end' })] : [])];
+  return [chip('tr', 'More ready', s === 'nothing' ? 'none' : 'up', `adds ${s}`, tr), chip('cost', 'Money spent', 'down', 'lowers pay', 'Spending money lowers your pay.'),
+    ...(arm === 'rewarded' ? [chip('hsv', 'Panel score', 'both', 'up or down', 'The expert panel\u2019s score can raise or lower your pay. You only see it at the end.', { locked: true, note: 'at the end' })] : [])];
 }
 
 // Bands: where a pay term's session total sits against careful choosers (settings expected.bands, made by tools/calibrate.mjs).

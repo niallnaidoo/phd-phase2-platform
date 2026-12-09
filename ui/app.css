@@ -417,3 +417,4 @@ table.review caption{text-align:left;font-weight:700;padding:0 0 8px}
 
 /* How you are paid (Niall, 9 Dec): short lines, bold lead */
 .paylist{margin:0;padding-left:1.2em;display:grid;gap:10px;font-size:var(--b);line-height:1.45}.paylist li::marker{color:var(--ink-2)}
+.nw{white-space:nowrap}.nw .lk{display:inline-block;margin:0 0 0 2px}

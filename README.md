@@ -51,6 +51,25 @@ Console additions (6 Dec): Timing (median per page type, per turn by presentatio
 
 Wording (6 Dec): evidence texts from the case wording review (labels Done, Under way, Missing; the 3 Dec file kept as `content/evidence.2026-12-03.json`); new readiness levels, criterion descriptions, kind descriptions with one shared closing sentence, next steps; and on "What you will see": "A higher score means more of this work is done and has been checked by someone outside the team."
 
+## Agreement wording made easier, version `pilot-candidate-2026-12-10g`
+
+Niall's artifact comment, 9 Dec: easier to read.
+
+| Was | Now |
+|---|---|
+| This holds for your next 16 paid choices. | These terms hold for your next 16 paid choices. |
+| A more ready technology adds a lot of pay. (some pay; nothing to your pay this round) | A more ready technology earns you a lot extra. (some extra; nothing extra this round) |
+| Money spent lowers your pay. | Spending money lowers your pay. |
+| …your pay. You see it at the end. | …your pay. You only see it at the end. (the lock now stays on the same line) |
+| Tap a line to see the exact amount. The same pictures sit above every choice, as a reminder. | Tap a line for the exact amount. The same pictures appear above every choice. |
+| How much does a more ready technology add to your pay this round? | How much extra does a more ready technology earn you this round? |
+| What does money spent do to your pay? | What does spending money do to your pay? |
+
+- The answer options, stored codes and rand rates are unchanged.
+- The hover text on the strip chips uses the new sentences.
+- The manipulation check after each round is unchanged, so it still measures the same thing.
+- Tests: 72 code, 10 server and 21 live server tests, and 41 of 41 browser checks.
+
 ## "How you are paid" in short lines, version `pilot-candidate-2026-12-10f`
 
 Niall's artifact comment, 9 Dec: easier to read, without adding words. The page is now six short bulleted lines, each led in bold, about 79 words (was about 110 in five paragraphs).

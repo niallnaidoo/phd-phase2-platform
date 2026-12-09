@@ -295,10 +295,10 @@ const agreeFor = (b) => ((S.agree ||= {})[b] ||= { attempts: 0, help: 0, shown: 
 function agreementHTML(b) {
   const L = agreementLines(study(), S.plan.arm, S.stratum, S.plan.blocks[b].weight), A = agreeFor(b), M = study().weights.length;
   // Plain wording (Niall, 7 Dec): the terms once, as sentences, then one question per term. The answers are stored as before.
-  const term = (x) => `<li class="agt" data-k="${x.k}" data-want="${x.choices.indexOf(x.word)}"><button type="button" class="agterm" data-do="agree" data-arg="${x.k}" data-tip="${esc(x.rate)}"><span class="agi">${TERM_ICON[x.k] || ''}</span><span>${esc(x.say[0])}<b class="agw">${esc(x.say[1])}</b>${esc(x.say[2])}${x.locked ? ` ${LOCK}` : ''}</span></button>${A.wrong.includes(x.k) || A.shown.includes(x.k) ? `<p class="agrate">${esc(x.rate)}</p>` : ''}</li>`;
+  const term = (x) => `<li class="agt" data-k="${x.k}" data-want="${x.choices.indexOf(x.word)}"><button type="button" class="agterm" data-do="agree" data-arg="${x.k}" data-tip="${esc(x.rate)}"><span class="agi">${TERM_ICON[x.k] || ''}</span><span>${esc(x.say[0])}<b class="agw">${esc(x.say[1])}</b>${x.locked ? esc(x.say[2]).replace(/(\S+)$/, (w) => `<span class="nw">${w} ${LOCK}</span>`) : esc(x.say[2])}</span></button>${A.wrong.includes(x.k) || A.shown.includes(x.k) ? `<p class="agrate">${esc(x.rate)}</p>` : ''}</li>`;
   const ask = (x, i) => `<fieldset class="agline ${A.wrong.includes(x.k) ? 'again' : ''}" id="ag-${x.k}"><legend class="agq"><span class="agnum">${i + 1}</span>${esc(x.q)}</legend>${radios(`ag${b}_${x.k}`, x.labels).replace('class="opts"', 'class="opts row"')}</fieldset>`;
-  return `<div class="brand stack"><h1>Round ${b + 1} of ${M}: how you are paid</h1><p>This holds for your next ${study().perCell * 2} paid choices.</p></div>
-  <section class="card agbox" aria-labelledby="agh"><h2 id="agh">Your agreement</h2><ul class="agterms">${L.map(term).join('')}</ul><p class="small mute">Tap a line to see the exact amount. The same pictures sit above every choice, as a reminder.</p></section>
+  return `<div class="brand stack"><h1>Round ${b + 1} of ${M}: how you are paid</h1><p>These terms hold for your next ${study().perCell * 2} paid choices.</p></div>
+  <section class="card agbox" aria-labelledby="agh"><h2 id="agh">Your agreement</h2><ul class="agterms">${L.map(term).join('')}</ul><p class="small mute">Tap a line for the exact amount. The same pictures appear above every choice.</p></section>
   <section class="agree stack" aria-labelledby="agc"><h2 id="agc">Check you have it right</h2>${L.map(ask).join('')}</section>${warn()}${go('Sign and start the round')}`;
 }
 // End of a round: the full shelf and one sentence. In the pilot with agreementReview "round", that round's review as well.
