@@ -78,7 +78,7 @@ const all = [...SCIENCE, ...ETHICS, ...BUILD], n = (r) => all.filter((x) => x[2]
 const rows = (xs) => xs.map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).join('');
 const order = { High: 0, Medium: 1, Low: 2 };
 const UPDATE6 = [
-  ['Agreement before each round', 'One line per pay term (readiness, money spent, and in the rewarded arm the expert score, locked). Tick what each line says, then sign. A wrong tick shows the line again', 'S1, S13, E3: closed for the bank; comprehension checked every round'],
+  ['Agreement before each round', 'One line per pay term (readiness, cost of what is advanced, and in the rewarded arm the expert score, locked). Tick what each line says, then sign. A wrong tick shows the line again', 'S1, S13, E3: closed for the bank; comprehension checked every round'],
   ['Terms strip and portfolio shelf', 'The same terms, in words, above every board. The chosen technology joins a shelf that carries nothing about pay', 'S1, S15: nothing grows during play; both arms see the same shelf'],
   ['Earnings once, at the end', 'A performance review after the paid tasks and the unpaid questions. No coins, tray or bank during play', 'S1, E3'],
   ['Next phase card', 'Up to three next steps every turn; a readiness target and a cost question on one turn in four', 'S5: unpaid, after Lock in, no feedback'],

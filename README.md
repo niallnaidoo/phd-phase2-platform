@@ -51,6 +51,19 @@ Console additions (6 Dec): Timing (median per page type, per turn by presentatio
 
 Wording (6 Dec): evidence texts from the case wording review (labels Done, Under way, Missing; the 3 Dec file kept as `content/evidence.2026-12-03.json`); new readiness levels, criterion descriptions, kind descriptions with one shared closing sentence, next steps; and on "What you will see": "A higher score means more of this work is done and has been checked by someone outside the team."
 
+## Cost line names what is spent, version `pilot-candidate-2026-12-10k`
+
+Niall's comment: "money spent on what?" The cost term now says what the money is spent on: the technologies the participant advances.
+- **Agreement:** "The cost of each technology you advance lowers your pay."
+- **Check question 2:** "What does the cost of a technology you advance do to your pay?"
+- **Strip above each choice:** "Cost to advance ↓ lowers pay".
+- **Pay page and end review:** "The cost of what you advance" and "Cost of what you advanced".
+- **Reviewer tour:** "cost of what is advanced".
+
+The stored answers (`costs you` / `nothing` / `pays you`) and the pay rule are unchanged.
+
+Tests: 72 code, 10 server, 21 live, 41 of 41 browser checks.
+
 ## Twelve comments from Niall's review, version `pilot-candidate-2026-12-10j`
 
 Niall's artifact comments, 9 Dec, done together:

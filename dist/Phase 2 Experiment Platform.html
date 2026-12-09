@@ -1465,7 +1465,7 @@ function agreementLines(study, arm, stratum, weight) {
   const trRate = Math.round(REWARD.trPerLevel * weight / 100 * sc), cRate = Math.round(REWARD.costPer10k * 10 * sc), hRate = Math.round(REWARD.hsvPerPoint * sc);
   const L = [
     { k: 'tr', name: 'More ready technology', word: strength(study, weight), choices: STRENGTHS, say: TR_SAY[strength(study, weight)], q: 'How much extra does a more ready technology earn you this round?', labels: ['Nothing', 'Some', 'A lot'], rate: weight ? `Each level of technical readiness above ${REWARD.trFrom} adds ${money(trRate, true)} to your pay in this round.` : 'Technical readiness adds nothing to your pay in this round.' },
-    { k: 'cost', name: 'Money spent', word: 'costs you', choices: ['costs you', 'nothing', 'pays you'], say: ['Spending money ', 'lowers', ' your pay.'], q: 'What does spending money do to your pay?', labels: ['Lowers it', 'Nothing', 'Raises it'], rate: `Each R100 000 of cost to the next milestone takes ${money(cRate, true)} off your pay.` },
+    { k: 'cost', name: 'Cost of what you advance', word: 'costs you', choices: ['costs you', 'nothing', 'pays you'], say: ['The cost of each technology you advance ', 'lowers', ' your pay.'], q: 'What does the cost of a technology you advance do to your pay?', labels: ['Lowers it', 'Nothing', 'Raises it'], rate: `Each R100 000 of cost to the next milestone takes ${money(cRate, true)} off your pay.` },
   ];
   if (arm === 'rewarded') L.push({ k: 'hsv', name: 'Expert panel score', word: 'adds or takes', locked: true, note: 'opened at the end', choices: ['adds or takes', 'nothing'], say: ['The expert panel\u2019s score ', 'can raise or lower', ' your pay. You only see it at the end.'], q: 'Does the expert panel\u2019s score affect your pay?', labels: ['Yes, it can raise or lower it', 'No'], explain: PANEL_DEF, rate: `Each point of the expert panel score above ${ratingCentre(weight)} adds ${money(hRate, true)}, and each point below takes ${money(hRate, true)}. You see the total at the end.` });
   return L;
@@ -1477,7 +1477,7 @@ function agreementLines(study, arm, stratum, weight) {
 function stripChips(study, arm, weight) {
   const s = strength(study, weight), tr = TR_SAY[s].join('');
   const chip = (k, label, dir, effect, tip, more = {}) => ({ k, label, dir, effect, tip, text: `${label}: ${effect}`, ...more });
-  return [chip('tr', 'More ready', s === 'nothing' ? 'none' : 'up', `adds ${s}`, tr), chip('cost', 'Money spent', 'down', 'lowers pay', 'Spending money lowers your pay.'),
+  return [chip('tr', 'More ready', s === 'nothing' ? 'none' : 'up', `adds ${s}`, tr), chip('cost', 'Cost to advance', 'down', 'lowers pay', 'The cost of each technology you advance lowers your pay.'),
     ...(arm === 'rewarded' ? [chip('hsv', 'Panel score', 'both', 'up or down', 'The expert panel\u2019s score can raise or lower your pay. You only see it at the end.', { locked: true, note: 'at the end' })] : [])];
 }
 
@@ -1497,7 +1497,7 @@ function reviewRows(studyId, arm, stratum, pay, advanced) {
   const sum = (k) => pay.blocks.reduce((s, b) => s + (b[k] || 0), 0);
   const rows = [
     { k: 'tr', name: 'Technical readiness', achieved: n ? `${n} technologies taken forward, average readiness level ${(paid.reduce((s, p) => s + p.tr, 0) / n).toFixed(1)}` : 'None taken forward', amount: sum('tr') },
-    { k: 'cost', name: 'Money spent', achieved: `${money(paid.reduce((s, p) => s + p.cost, 0) * 100)} committed to next milestones`, amount: sum('cost') },
+    { k: 'cost', name: 'Cost of what you advanced', achieved: `${money(paid.reduce((s, p) => s + p.cost, 0) * 100)} committed to next milestones`, amount: sum('cost') },
   ];
   if (arm === 'rewarded') rows.push({ k: 'hsv', name: 'Expert panel report', achieved: pay.ratingMean != null ? `Average expert panel score ${(pay.ratingMean / 100).toFixed(1)} out of 10` : 'Expert panel scores', amount: sum('hsv'), last: true });
   for (const r of rows) r.band = bandFor(studyId, arm, r.k, r.amount, scale);
@@ -2032,7 +2032,7 @@ function contractHTML(c) {
   const line = (k, label, b, w, tipText) => `<button type="button" class="cline" data-do="contract" data-arg="${k}" data-tip="${esc(tipText)}"><span class="cl">${label}</span>${b}<span class="cw">${w}</span></button>`;
   return `<section class="contract" aria-label="Your pay rule this round"><span class="ch">Your pay rule this round</span>
     ${line('tr', c.weight ? 'More ready technology pays you more' : 'More ready technology: no extra pay this round', bar(tr), word(tr), c.weight ? `Each level of technical readiness above ${REWARD.trFrom} adds ${rand(trRate, true)} in this round.` : 'Technical readiness adds nothing to your pay in this round.')}
-    ${line('cost', 'Money spent costs you', bar(cost, 'neg'), word(cost), `Each R100 000 of cost to the next milestone takes ${rand(cRate, true)} off your pay.`)}
+    ${line('cost', 'The cost of what you advance costs you', bar(cost, 'neg'), word(cost), `Each R100 000 of cost to the next milestone takes ${rand(cRate, true)} off your pay.`)}
     ${S.plan.arm === 'rewarded' ? line('hsv', 'Expert panel score: a high score adds, a low score takes', '<span class="cbar two" aria-hidden="true"><i></i></span>', 'opened at the end', `Each point of the expert panel score above ${ratingCentre(c.weight)} adds ${rand(hRate, true)}, and each point below takes ${rand(hRate, true)}. You see the total at the end.`) : ''}
   </section>`;
 }
@@ -2053,7 +2053,7 @@ function roundEndHTML(b) {
   let rv = '';
   if (SET.agreementReview === 'round' && PHASE === 'pilot') {
     const w = S.plan.blocks[b].weight, sc = PAY[S.stratum].scale, T = S.choices.filter((x) => x.b === b && !x.check).reduce((a, c) => { const t = taskTerms(DESIGN.profiles[c.profileId], w, 'unrewarded', sc); return { tr: a.tr + t.tr, cost: a.cost + t.cost }; }, { tr: 0, cost: 0 });
-    rv = `<div class="card scroll"><table class="review"><caption>Your performance review, round ${b + 1}</caption><tbody><tr><th scope="row">Technical readiness</th><td class="n">${rand(T.tr, true)}</td></tr><tr><th scope="row">Money spent</th><td class="n">${rand(T.cost, true)}</td></tr>${rw ? `<tr><th scope="row">${LOCK}Expert panel report</th><td class="n">opened at the end</td></tr>` : ''}</tbody></table></div>`;
+    rv = `<div class="card scroll"><table class="review"><caption>Your performance review, round ${b + 1}</caption><tbody><tr><th scope="row">Technical readiness</th><td class="n">${rand(T.tr, true)}</td></tr><tr><th scope="row">Cost of what you advanced</th><td class="n">${rand(T.cost, true)}</td></tr>${rw ? `<tr><th scope="row">${LOCK}Expert panel report</th><td class="n">opened at the end</td></tr>` : ''}</tbody></table></div>`;
   }
   return `<div class="brand stack"><h1>You took ${n} technologies forward. Round ${b + 1} of ${M} done.</h1></div>${shelfHTML({ label: 'Your portfolio this round', of: study().perCell * 2 + 1, kinds: kindsIn(b) })}${rv}${go(b < M - 1 ? 'Start the next round' : 'Continue')}`;
 }
@@ -3469,7 +3469,7 @@ function note(step, I) {
     attributes: 'Explains the rows of each technology’s profile, with a short narrated video. Press play to see it.',
     practice: 'Two unpaid practice choices: one with scores, one with evidence to read. Try pressing a row name or the small “i”.',
     pay: `How pay works, in plain words: a fixed amount for finishing plus a bonus that depends on the choices. ${two ? '' : 'Students are paid at half the rate. '}Earnings are shown only once, at the end.`,
-    intro: `Each round starts with an agreement. ${two ? 'It has two lines: readiness and money spent.' : rew ? 'In this rewarded arm it has three lines: readiness, money spent and the expert panel score, which stays locked until the end.' : 'In this unrewarded arm it has two lines: readiness and money spent. There is no expert panel line; that is the only difference from the rewarded arm.'} In this round readiness pays <b>${WEIGHT_WORD[bl?.weight] ?? ''}</b>. They answer one short question on each line to show they have it right, then sign.`,
+    intro: `Each round starts with an agreement. ${two ? 'It has two lines: readiness and the cost of what is advanced.' : rew ? 'In this rewarded arm it has three lines: readiness, the cost of what is advanced and the expert panel score, which stays locked until the end.' : 'In this unrewarded arm it has two lines: readiness and the cost of what is advanced. There is no expert panel line; that is the only difference from the rewarded arm.'} In this round readiness pays <b>${WEIGHT_WORD[bl?.weight] ?? ''}</b>. They answer one short question on each line to show they have it right, then sign.`,
     task: `Pick one technology and press Lock in. ${c?.presentation === 'narrative' ? 'This choice shows evidence as text; press a row to open it.' : S.plan?.vizForm === 'bars' ? 'This choice shows scores as numbers with bars (half the pilot sees bars, not a radar).' : 'This choice shows scores and a radar.'} An optional, unpaid card on next steps follows. After two or three choices, press “Skip the rest of this round”.`,
     check: `This checks whether the person noticed what the round paid for (the manipulation check). It is answered from memory, with nothing on screen to copy, it is not marked, and it does not change pay. ${rew ? 'In this rewarded arm the right answer to the panel question is Yes.' : two ? '' : 'In this unrewarded arm the right answer to the panel question is No.'}`,
     break: 'The end of the round: the technologies taken forward. No earnings or scores are shown between rounds.',
@@ -3551,7 +3551,7 @@ function renderStart() {
   <section class="stack gap12"><h2>What changes between the arms</h2><div class="scroll"><table class="cmp"><thead><tr><th></th><th>Study 2a, rewarded</th><th>Study 2a, unrewarded</th><th>Study 2b</th></tr></thead><tbody>
    ${row('Who', 'Technology transfer professionals, managers and students', 'The same groups, split by chance', 'Practitioners, by invitation')}
    ${row('Paid choices', `${paid(A)}: ${A.weights.length} rounds of ${per(A)}`, `${paid(A)}: ${A.weights.length} rounds of ${per(A)}`, `${paid(B)}: ${B.weights.length} rounds of ${per(B)}`)}
-   ${row('The agreement before each round', 'Three lines: readiness, money spent, expert panel score (locked)', 'Two lines: readiness, money spent', 'Two lines: readiness, money spent')}
+   ${row('The agreement before each round', 'Three lines: readiness, cost of what is advanced, expert panel score (locked)', 'Two lines: readiness, cost of what is advanced', 'Two lines: readiness, cost of what is advanced')}
    ${row('While choosing', 'The same screens in every arm. No money or performance figures are shown', 'The same', 'The same')}
    ${row('Performance review at the end', 'Each term, then the expert panel report, opened last, then the total', 'Each term, then the total', 'Each term, then the total')}
    ${row('Pay (placeholders)', `${pay('A')}; students half`, `${pay('A')}; students half`, pay('P') || '')}

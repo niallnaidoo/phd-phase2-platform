@@ -25,7 +25,7 @@ export function agreementLines(study, arm, stratum, weight) {
   const trRate = Math.round(REWARD.trPerLevel * weight / 100 * sc), cRate = Math.round(REWARD.costPer10k * 10 * sc), hRate = Math.round(REWARD.hsvPerPoint * sc);
   const L = [
     { k: 'tr', name: 'More ready technology', word: strength(study, weight), choices: STRENGTHS, say: TR_SAY[strength(study, weight)], q: 'How much extra does a more ready technology earn you this round?', labels: ['Nothing', 'Some', 'A lot'], rate: weight ? `Each level of technical readiness above ${REWARD.trFrom} adds ${money(trRate, true)} to your pay in this round.` : 'Technical readiness adds nothing to your pay in this round.' },
-    { k: 'cost', name: 'Money spent', word: 'costs you', choices: ['costs you', 'nothing', 'pays you'], say: ['Spending money ', 'lowers', ' your pay.'], q: 'What does spending money do to your pay?', labels: ['Lowers it', 'Nothing', 'Raises it'], rate: `Each R100 000 of cost to the next milestone takes ${money(cRate, true)} off your pay.` },
+    { k: 'cost', name: 'Cost of what you advance', word: 'costs you', choices: ['costs you', 'nothing', 'pays you'], say: ['The cost of each technology you advance ', 'lowers', ' your pay.'], q: 'What does the cost of a technology you advance do to your pay?', labels: ['Lowers it', 'Nothing', 'Raises it'], rate: `Each R100 000 of cost to the next milestone takes ${money(cRate, true)} off your pay.` },
   ];
   if (arm === 'rewarded') L.push({ k: 'hsv', name: 'Expert panel score', word: 'adds or takes', locked: true, note: 'opened at the end', choices: ['adds or takes', 'nothing'], say: ['The expert panel\u2019s score ', 'can raise or lower', ' your pay. You only see it at the end.'], q: 'Does the expert panel\u2019s score affect your pay?', labels: ['Yes, it can raise or lower it', 'No'], explain: PANEL_DEF, rate: `Each point of the expert panel score above ${ratingCentre(weight)} adds ${money(hRate, true)}, and each point below takes ${money(hRate, true)}. You see the total at the end.` });
   return L;
@@ -37,7 +37,7 @@ export function agreementLines(study, arm, stratum, weight) {
 export function stripChips(study, arm, weight) {
   const s = strength(study, weight), tr = TR_SAY[s].join('');
   const chip = (k, label, dir, effect, tip, more = {}) => ({ k, label, dir, effect, tip, text: `${label}: ${effect}`, ...more });
-  return [chip('tr', 'More ready', s === 'nothing' ? 'none' : 'up', `adds ${s}`, tr), chip('cost', 'Money spent', 'down', 'lowers pay', 'Spending money lowers your pay.'),
+  return [chip('tr', 'More ready', s === 'nothing' ? 'none' : 'up', `adds ${s}`, tr), chip('cost', 'Cost to advance', 'down', 'lowers pay', 'The cost of each technology you advance lowers your pay.'),
     ...(arm === 'rewarded' ? [chip('hsv', 'Panel score', 'both', 'up or down', 'The expert panel\u2019s score can raise or lower your pay. You only see it at the end.', { locked: true, note: 'at the end' })] : [])];
 }
 
@@ -57,7 +57,7 @@ export function reviewRows(studyId, arm, stratum, pay, advanced) {
   const sum = (k) => pay.blocks.reduce((s, b) => s + (b[k] || 0), 0);
   const rows = [
     { k: 'tr', name: 'Technical readiness', achieved: n ? `${n} technologies taken forward, average readiness level ${(paid.reduce((s, p) => s + p.tr, 0) / n).toFixed(1)}` : 'None taken forward', amount: sum('tr') },
-    { k: 'cost', name: 'Money spent', achieved: `${money(paid.reduce((s, p) => s + p.cost, 0) * 100)} committed to next milestones`, amount: sum('cost') },
+    { k: 'cost', name: 'Cost of what you advanced', achieved: `${money(paid.reduce((s, p) => s + p.cost, 0) * 100)} committed to next milestones`, amount: sum('cost') },
   ];
   if (arm === 'rewarded') rows.push({ k: 'hsv', name: 'Expert panel report', achieved: pay.ratingMean != null ? `Average expert panel score ${(pay.ratingMean / 100).toFixed(1)} out of 10` : 'Expert panel scores', amount: sum('hsv'), last: true });
   for (const r of rows) r.band = bandFor(studyId, arm, r.k, r.amount, scale);

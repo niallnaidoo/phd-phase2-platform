@@ -288,7 +288,7 @@ function contractHTML(c) {
   const line = (k, label, b, w, tipText) => `<button type="button" class="cline" data-do="contract" data-arg="${k}" data-tip="${esc(tipText)}"><span class="cl">${label}</span>${b}<span class="cw">${w}</span></button>`;
   return `<section class="contract" aria-label="Your pay rule this round"><span class="ch">Your pay rule this round</span>
     ${line('tr', c.weight ? 'More ready technology pays you more' : 'More ready technology: no extra pay this round', bar(tr), word(tr), c.weight ? `Each level of technical readiness above ${REWARD.trFrom} adds ${rand(trRate, true)} in this round.` : 'Technical readiness adds nothing to your pay in this round.')}
-    ${line('cost', 'Money spent costs you', bar(cost, 'neg'), word(cost), `Each R100 000 of cost to the next milestone takes ${rand(cRate, true)} off your pay.`)}
+    ${line('cost', 'The cost of what you advance costs you', bar(cost, 'neg'), word(cost), `Each R100 000 of cost to the next milestone takes ${rand(cRate, true)} off your pay.`)}
     ${S.plan.arm === 'rewarded' ? line('hsv', 'Expert panel score: a high score adds, a low score takes', '<span class="cbar two" aria-hidden="true"><i></i></span>', 'opened at the end', `Each point of the expert panel score above ${ratingCentre(c.weight)} adds ${rand(hRate, true)}, and each point below takes ${rand(hRate, true)}. You see the total at the end.`) : ''}
   </section>`;
 }
@@ -309,7 +309,7 @@ function roundEndHTML(b) {
   let rv = '';
   if (SET.agreementReview === 'round' && PHASE === 'pilot') {
     const w = S.plan.blocks[b].weight, sc = PAY[S.stratum].scale, T = S.choices.filter((x) => x.b === b && !x.check).reduce((a, c) => { const t = taskTerms(DESIGN.profiles[c.profileId], w, 'unrewarded', sc); return { tr: a.tr + t.tr, cost: a.cost + t.cost }; }, { tr: 0, cost: 0 });
-    rv = `<div class="card scroll"><table class="review"><caption>Your performance review, round ${b + 1}</caption><tbody><tr><th scope="row">Technical readiness</th><td class="n">${rand(T.tr, true)}</td></tr><tr><th scope="row">Money spent</th><td class="n">${rand(T.cost, true)}</td></tr>${rw ? `<tr><th scope="row">${LOCK}Expert panel report</th><td class="n">opened at the end</td></tr>` : ''}</tbody></table></div>`;
+    rv = `<div class="card scroll"><table class="review"><caption>Your performance review, round ${b + 1}</caption><tbody><tr><th scope="row">Technical readiness</th><td class="n">${rand(T.tr, true)}</td></tr><tr><th scope="row">Cost of what you advanced</th><td class="n">${rand(T.cost, true)}</td></tr>${rw ? `<tr><th scope="row">${LOCK}Expert panel report</th><td class="n">opened at the end</td></tr>` : ''}</tbody></table></div>`;
   }
   return `<div class="brand stack"><h1>You took ${n} technologies forward. Round ${b + 1} of ${M} done.</h1></div>${shelfHTML({ label: 'Your portfolio this round', of: study().perCell * 2 + 1, kinds: kindsIn(b) })}${rv}${go(b < M - 1 ? 'Start the next round' : 'Continue')}`;
 }
