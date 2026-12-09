@@ -51,6 +51,15 @@ Console additions (6 Dec): Timing (median per page type, per turn by presentatio
 
 Wording (6 Dec): evidence texts from the case wording review (labels Done, Under way, Missing; the 3 Dec file kept as `content/evidence.2026-12-03.json`); new readiness levels, criterion descriptions, kind descriptions with one shared closing sentence, next steps; and on "What you will see": "A higher score means more of this work is done and has been checked by someone outside the team."
 
+## Technology name in the card head fixed, version `pilot-candidate-2026-12-10i`
+
+Niall's artifact comment, 9 Dec ("please fix this", on "Small-molecule medicine").
+- **The bug:** long names such as "Small-molecule medicine" wrapped onto two lines, pushed "Profile A" onto two lines, and ran into the drawing. The second line also sat under the hidden "Advanced" stamp, so hovering or clicking it did nothing: the explanation never appeared.
+- **The fix:**
+  - The stamp and "Not taken forward" overlays no longer catch the pointer.
+  - "Profile A" and the technology name each stay on one line. In narrower columns the name is a little smaller, and in the narrowest columns (1100 px, or with the after-choice card open) the small ⓘ circle is hidden; the dotted underline still marks it as tappable.
+- **Checked:** all eight technology names fit and can be clicked at 1100, 1280 and 1440 px, and the explanation opens on hover and on click. Tests: 72 code, 10 server and 21 live server tests, and 41 of 41 browser checks.
+
 ## Agreement check made clearer, version `pilot-candidate-2026-12-10h`
 
 Niall's artifact comment, 9 Dec. The questions under the agreement:

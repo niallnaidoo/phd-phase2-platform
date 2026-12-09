@@ -422,6 +422,14 @@ table.review caption{text-align:left;font-weight:700;padding:0 0 8px}
 /* How you are paid (Niall, 9 Dec): short lines, bold lead */
 .paylist{margin:0;padding-left:1.2em;display:grid;gap:10px;font-size:var(--b);line-height:1.45}.paylist li::marker{color:var(--ink-2)}
 .nw{white-space:nowrap}.nw .lk{display:inline-block;margin:0 0 0 2px}
+/* Technology kind in the card head (Niall, 9 Dec, "please fix this"): the stamp and "not taken forward" overlays no longer catch
+   the pointer (they sat over the kind button, so a wrapped name could not be hovered or clicked), and "Profile A" and the kind each
+   stay on one line; long kinds such as "Small-molecule medicine" get a slightly smaller type in narrower columns. */
+.stamp,.nottaken{pointer-events:none}
+.head{container-type:inline-size}
+.who{left:12px;right:12px;gap:6px}.who b{white-space:nowrap}.who .kind{white-space:nowrap;min-width:0}
+@container (max-width:330px){.who .kind{font-size:13px;gap:4px}}
+@container (max-width:290px){.who .kind{font-size:12px}.who .kind i{display:none}}
 </style>
 <header class="shell"><div class="wrap"><b>Phase 2 platform</b><span class="tag">Prototype, no real data</span><nav id="nav" aria-label="Sections"></nav></div></header>
 <div id="app"></div>
