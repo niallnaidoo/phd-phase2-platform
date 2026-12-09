@@ -51,6 +51,18 @@ Console additions (6 Dec): Timing (median per page type, per turn by presentatio
 
 Wording (6 Dec): evidence texts from the case wording review (labels Done, Under way, Missing; the 3 Dec file kept as `content/evidence.2026-12-03.json`); new readiness levels, criterion descriptions, kind descriptions with one shared closing sentence, next steps; and on "What you will see": "A higher score means more of this work is done and has been checked by someone outside the team."
 
+## Metrics questions worded for each group, version `pilot-candidate-2026-12-10c`
+
+Niall's artifact comment, 9 Dec ("make it dynamic"). Criteria question 2, question 3 and the "How your own work is measured" page now use each group's own words (`METRICS()` in `ui/study.js`). The stored answers (`c2`, `c3`, `r1` to `r3`) are the same in every group.
+
+| Group | Question 2 | Question 3 | Measured page |
+|---|---|---|---|
+| Technology transfer staff (A, Study 2b) | "What performance metrics (KPIs) are you or your office measured or rewarded on? For example, the targets in your performance contract or in your office’s annual plan." | "…your performance contract…" | as before |
+| Managers (B) | "What performance metrics (KPIs) does your employer reward you for? For example, the targets in your performance contract." | "…your performance contract…" | as before |
+| Students (C) | As managers, plus "If you are not working at present, answer for your most recent job." | "…a performance contract…" | "Answer for your current job or, if you are not working at present, your most recent one." |
+
+Tests: 72 code, 10 server and 21 live server tests, and 41 of 41 browser checks. All four groups' wording was checked in a browser.
+
 ## Criteria questions and a fuller profile, version `pilot-candidate-2026-12-10b`
 
 Niall's artifact comments, 9 Dec.
