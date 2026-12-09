@@ -51,6 +51,14 @@ Console additions (6 Dec): Timing (median per page type, per turn by presentatio
 
 Wording (6 Dec): evidence texts from the case wording review (labels Done, Under way, Missing; the 3 Dec file kept as `content/evidence.2026-12-03.json`); new readiness levels, criterion descriptions, kind descriptions with one shared closing sentence, next steps; and on "What you will see": "A higher score means more of this work is done and has been checked by someone outside the team."
 
+## Agreement check made clearer, version `pilot-candidate-2026-12-10h`
+
+Niall's artifact comment, 9 Dec. The questions under the agreement:
+- The heading "Check you have it right" now reads "Quick check before you sign", with one line under it: "Answer from your agreement above. You can look back at it."
+- **Wrong answers:** the message "One answer does not match your agreement. Look at the agreement again: the exact amount is now shown under that line." now reads "One answer doesn’t match your agreement. Look at that line again: the exact amount now shows under it." When more than one answer is wrong, it says "Some answers… those lines… under each."
+- The questions (reworded in 10g), answers, logging and button are unchanged.
+- Tests: 72 code, 10 server and 21 live server tests, and 41 of 41 browser checks. In a browser, the blank, one-wrong, two-wrong and all-right cases each gave the right message or moved on.
+
 ## Agreement wording made easier, version `pilot-candidate-2026-12-10g`
 
 Niall's artifact comment, 9 Dec: easier to read.

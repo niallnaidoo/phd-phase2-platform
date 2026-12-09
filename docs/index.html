@@ -2021,7 +2021,7 @@ function agreementHTML(b) {
   const ask = (x, i) => `<fieldset class="agline ${A.wrong.includes(x.k) ? 'again' : ''}" id="ag-${x.k}"><legend class="agq"><span class="agnum">${i + 1}</span>${esc(x.q)}</legend>${radios(`ag${b}_${x.k}`, x.labels).replace('class="opts"', 'class="opts row"')}</fieldset>`;
   return `<div class="brand stack"><h1>Round ${b + 1} of ${M}: how you are paid</h1><p>These terms hold for your next ${study().perCell * 2} paid choices.</p></div>
   <section class="card agbox" aria-labelledby="agh"><h2 id="agh">Your agreement</h2><ul class="agterms">${L.map(term).join('')}</ul><p class="small mute">Tap a line for the exact amount. The same pictures appear above every choice.</p></section>
-  <section class="agree stack" aria-labelledby="agc"><h2 id="agc">Check you have it right</h2>${L.map(ask).join('')}</section>${warn()}${go('Sign and start the round')}`;
+  <section class="agree stack" aria-labelledby="agc"><h2 id="agc">Quick check before you sign</h2><p class="mute">Answer from your agreement above. You can look back at it.</p>${L.map(ask).join('')}</section>${warn()}${go('Sign and start the round')}`;
 }
 // End of a round: the full shelf and one sentence. In the pilot with agreementReview "round", that round's review as well.
 function roundEndHTML(b) {
@@ -2163,7 +2163,7 @@ actions.next = () => {
     const A = agreeFor(+b), L = agreementLines(study(), S.plan.arm, S.stratum, S.plan.blocks[+b].weight); A.attempts++;
     const wrong = L.filter((x) => S.answers[`ag${b}_${x.k}`] !== x.choices.indexOf(x.word)).map((x) => x.k), blank = L.filter((x) => S.answers[`ag${b}_${x.k}`] == null).length;
     A.wrong = wrong; log('agreement', `round ${+b + 1}, attempt ${A.attempts}: ${wrong.length ? 'not confirmed (' + wrong.join(', ') + ')' : 'signed'}`);
-    if (wrong.length) return fail(blank === wrong.length ? 'Please answer each question before you sign.' : 'One answer does not match your agreement. Look at the agreement again: the exact amount is now shown under that line.');
+    if (wrong.length) return fail(blank === wrong.length ? 'Please answer each question before you sign.' : (wrong.length - blank > 1 ? 'Some answers don’t match your agreement. Look at those lines again: the exact amount now shows under each.' : 'One answer doesn’t match your agreement. Look at that line again: the exact amount now shows under it.'));
   }
   if (k === 'intro' && !agreeMode()) { const want = study().weights.indexOf(S.plan.blocks[+b].weight); const ok = S.answers['i' + b] === want; log('comprehension', `block ${+b + 1}, ${ok ? 'passed' : 'not passed'}`); if (!ok) return fail('Not quite. Look at the technical readiness line in the rule above and choose again.'); }
   if (k === 'vignette') { const sheet = S.instrument === 'uhirl', scores = DIMS.map((d) => `vs${b}_${d}`); if (S.answers['vd' + b] == null || !(S.answers['vc' + b] || '').trim() || (sheet && scores.some((id) => S.answers[id] == null))) return fail('Please answer every question and write your criteria to continue.');
