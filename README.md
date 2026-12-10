@@ -15,6 +15,7 @@ Two ways to run it:
 | `npm run check` | Builds, then a headless browser takes a whole session as a participant: resume, offline, payment, phone size, console, reviewer page |
 | `npm run users -- add <name> <role>` | Console users: assistant, researcher or supervisor |
 | `deploy/aws/release.sh <bucket>` | Tests, builds and uploads a release to AWS (Niall's own sign-in). See `Hosting on AWS.md` |
+| `deploy/aws/pull.sh <folder> <bucket>` | Downloads the latest backup and raw export for analysis, checks every checksum, writes a manifest (Niall's own sign-in) |
 
 - `settings.json`: every number and switch (pay, quotas, agreement, next phase card, splits, look, pilot, speech engine, `payRule`)
 - `content/evidence.json`: the evidence texts. `content/study-text.json`: consent, ethics reference, contact, payment form (placeholders, swap here)
@@ -22,6 +23,19 @@ Two ways to run it:
 - `ui/`: screens. `ui/participant.js` and `ui/admin.js` start the live pages; `ui/main.js` starts the reviewer page
 - `server/`: `store.mjs` (the only file that touches the database), `study-api.mjs` (participants), `admin-api.mjs` (console), `server.mjs`
 - `Production gap list.md`: what Phase 1 found. `Hosting on AWS.md` and `deploy/aws/`: the AWS Cape Town setup, for Niall to run
+
+## Where the data live, and who can reach them (11 Dec)
+
+Study data are held on a hosted platform in a South African data region (AWS Cape Town, `af-south-1`) and backed up to encrypted storage in the same region. A copy for analysis goes to an encrypted drive held by the researcher. Access is restricted to the researcher and the supervisor and is logged. Nothing is summarised by condition or analysed before the stopping rule is met.
+
+| Where | What | Who can reach it |
+|---|---|---|
+| Server disk (encrypted EBS, Cape Town) | `study.db` (answers, keyed by session code); `identity/people.db` (names and emails, only with email sign-in); `payments/payments.db` (bank details until paid) | The study server itself. Niall through Session Manager (logged by AWS); no SSH |
+| Console | One session's answers; the raw export | Superadmins (the principal investigator and the PhD researcher) at any time, every open and download in the audit log. Other roles only once collection closes. Summaries that compare conditions: nobody until collection closes. Payment details: the research assistant only |
+| S3 bucket, Cape Town (versioned, KMS-encrypted, no public access) | `backups/` study.db nightly; `exports/` the raw export made from the same copy; `identity-backups/` people.db under its own key. Each with a `.sha256` file. Payment details are never backed up | The server may only add files. Niall's own AWS sign-in reads them; access to people.db backups needs its separate key |
+| Researcher's encrypted drive | What `deploy/aws/pull.sh` downloads: the latest study.db backup and raw export, checked, with `MANIFEST.txt`. Session codes only, never people.db | Niall |
+
+The raw export never holds a name, email or payment detail: `study.db` holds none of them (tested after a full session).
 
 All profiles, pay rates and people are placeholders. Phase 1 has not been done.
 Font: Montserrat (SIL Open Font License), the closest free match to the GSB logo. The logo itself is used as supplied; UCT permission is still needed. Set `"look": "plain"` to drop it.
@@ -50,6 +64,20 @@ Console additions (6 Dec): Timing (median per page type, per turn by presentatio
 **Retired 6 Dec** (kept in the code; the participant build refuses them): the bank modes (`bankMode` "round", "choice", "off"), per-profile budget (`budgetScope: "profile"`), the stripped build (the lean version, `pilot.split`), `toolsBefore`, `toolsOnOpen`, `payPerProfile`, `trCue`, `moneyAttr`, `instrumentTest`, `pilot.money`, `pilot.tools`. Sections below dated before 6 Dec describe them as history.
 
 Wording (6 Dec): evidence texts from the case wording review (labels Done, Under way, Missing; the 3 Dec file kept as `content/evidence.2026-12-03.json`); new readiness levels, criterion descriptions, kind descriptions with one shared closing sentence, next steps; and on "What you will see": "A higher score means more of this work is done and has been checked by someone outside the team."
+
+## Raw data for superadmins, summaries locked, nightly raw export and pull.sh, version `pilot-candidate-2026-12-11a`
+
+Niall's 11 Dec addendum (Parts G and H, agreed with Mikael: decisions 17 and 9). It replaces the 10 Dec outcome-lock rule.
+
+- **Raw data (Part G).** A superadmin may open any session's Answers page and download the full raw export at any time, pilot or main. Every open, download and export goes in the audit log (who, when, which session or file). The per-session "lift the lock" button is gone: there is nothing left to lift.
+- **What the lock hides now** (`outcomeLock`). Only summaries that compare conditions, for every role, superadmin included, while main collection is open: the Pilot report's outcome panels (rating frequency, carry-over, visual form, shelf variety, arm strength, risk by arm), decision-path summaries and matched-pair comparisons. Data quality stays: progress, timing, agreement attempts, and a new attention-check panel (share passed, over everyone, never split by condition).
+- **Other roles** cannot open main-study answers or download the raw export while the lock is on (refused and logged); the codebook stays open. Pilot sessions stay open to them.
+- **When the lock is on:** main collection is open, that is at least one main-study session exists and collection has not been closed. Before main fieldwork starts, the pilot report shows every panel.
+- **Nightly raw export (Part H).** `deploy/aws/backup.sh` now also makes the raw export (`server/export-all.mjs`) from the same study.db copy and sends it to `exports/`. Every file sent gets a `.sha256` beside it. study.db and people.db backups are confirmed as before: people.db under its own KMS key, payment details never. `phase2.yaml` lets the server add to `exports/` and expires it with the other backups.
+- **`deploy/aws/pull.sh <folder> <bucket>`.** For Niall, on his own computer and sign-in: downloads the latest backup and raw export, checks both against their checksums and every file inside the export, then writes `MANIFEST.txt` (date, file names, checksums). On any mismatch it stops, keeps nothing and writes no manifest. It reminds you the folder must be on an encrypted drive.
+- **README:** "Where the data live, and who can reach them", above.
+
+Tests: 72 code, 10 server, 21 live, 31 identity (superadmin raw access in main, logged; other roles refused; summaries hidden for every role; lock off after closing), 4 pull (manifest written; checksum mismatch outside or inside the export stops with no manifest), 42 of 42 browser checks.
 
 ## Risk item, email sign-in, People and Answers pages, results page, version `pilot-candidate-2026-12-10l`
 

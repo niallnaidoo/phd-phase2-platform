@@ -15,6 +15,7 @@ import { readSheet, parseXlsx } from '../server/sheet.mjs';
 import { settingsGuard } from '../tools/guard.mjs';
 import { decisionSummary } from '../engine/results.js';
 import { pilotReport } from '../engine/report.js';
+import { mainLockOn } from '../server/people-api.mjs';
 import { RANK_ITEMS } from '../engine/content.js';
 import { makeRng } from '../engine/rng.js';
 import { deflateRawSync } from 'node:zlib';
@@ -191,17 +192,40 @@ await test('group change: before a place the person moves; after a place the arm
   assert.ok((await A('export/people.csv')).text.includes(',A,'));
 });
 
-// ---- outcome lock ----
-await test('outcome lock: choices, ratings and pay are hidden on the Answers page and in exports; lifting it needs a reason and is logged', async () => {
-  const a = await A('answers?code=' + done.code); assert.equal(a.locked, true); assert.equal(a.pay, 'hidden (outcome lock)');
-  assert.ok(a.turns.every((t) => t.choice === 'hidden (outcome lock)' && t.ratings === undefined)); assert.ok(a.turns.some((t) => t.checkPassed === true));   // checks stay visible
-  const ex = (await A('export/analysis.csv')).text; assert.ok(!ex.includes(done.code));
-  const pc = (await A('export/people.csv')).text.split('\r\n').find((l) => l.startsWith(done.code)); assert.ok(pc && !pc.includes(String(done.pay.total)));
-  assert.equal((await A('answers/unlock', { code: done.code })).status, 400);
-  assert.equal((await A('answers/unlock', { code: done.code, reason: 'Data-quality check agreed with supervisor' })).ok, true);
-  const b = await A('answers?code=' + done.code); assert.equal(b.locked, false); assert.equal(b.pay.total, done.pay.total); assert.ok((await A('export/analysis.csv')).text.includes(done.code));
-  assert.ok(store.auditLog().some((e) => e.what.includes('lifted the outcome lock') && e.detail.includes('Data-quality')));
+// ---- raw data and the outcome lock (11 Dec addendum, Part G) ----
+let RA;   // a researcher (password sign-in), for the role checks
+const asRA = async () => { const r = await P('/api/admin/login', { name: 'ra', password: 'test-password-not-real' }, null, { 'x-phase2': '1' }); const h = { cookie: r.headers.get('set-cookie').split(';')[0] }; h.csrf = (await A('me', null, h)).csrf; return h; };
+await test('raw data: in main, with collection open, a superadmin opens every answer and downloads the full raw export; each leaves an audit entry', async () => {
+  assert.equal(mainLockOn(store), true); assert.equal(store.sessionByCode(done.code).state.phase ?? 'main', 'main');
+  const a = await A('answers?code=' + done.code); assert.equal(a.pay.total, done.pay.total);
+  assert.ok(a.turns.filter((t) => !t.check).every((t) => Number.isInteger(t.choice))); assert.ok(a.turns.some((t) => t.checkPassed === true));
+  for (const f of ['analysis.csv', 'people.csv', 'profile.csv', 'events.csv']) {
+    const t = (await A('export/' + f)).text; if (f !== 'events.csv') assert.ok(t.includes(done.code), f);   // this test's session sent no events
+    for (const w of ['example.test', 'Testfirst', 'Testlast', 'Example Test Organisation']) assert.ok(!t.includes(w), f + ' holds ' + w);
+  }
   const csvA = await A(`answers?code=${done.code}&format=csv`); assert.ok(csvA.text.startsWith('item,value'));
+  const log = store.auditLog(), me = SA.name;
+  assert.ok(log.some((e) => e.who === me && e.what === 'viewed one session’s answers' && e.detail.startsWith(done.code)));
+  assert.ok(log.some((e) => e.who === me && e.what === 'downloaded one session’s answers' && e.detail.includes('csv')));
+  assert.ok(log.some((e) => e.who === me && e.what === 'exported' && e.detail.startsWith('analysis.csv') && e.at));
+});
+await test('raw data: while the lock is on, another role is refused main-study answers and the raw export (codebook still open), and the refusal is logged', async () => {
+  RA = await asRA();
+  for (const f of ['analysis.csv', 'people.csv', 'events.csv', 'exit.csv']) assert.equal((await A('export/' + f, null, RA)).status, 403, f);
+  assert.equal((await A('export/codebook.csv', null, RA)).status, 200);
+  assert.equal((await A('answers?code=' + done.code, null, RA)).status, 403);
+  const L = await A('answers', null, RA); assert.ok(!L.sessions.some((x) => x.code === done.code)); assert.ok(L.hidden >= 1);
+  assert.ok(store.auditLog().some((e) => e.who === 'ra' && e.what === 'refused: raw export (outcome lock)'));
+});
+await test('outcome lock: every summary by condition is hidden for every role, superadmin included; data-quality panels stay', async () => {
+  for (const h of [SA, RA]) {
+    const r = await A('pilot', null, h); assert.equal(r.locked, true);
+    for (const k of ['freq', 'carry', 'viz', 'shelf', 'arms', 'risk']) assert.ok(!(k in r.report), k);
+    for (const k of ['timing', 'agreement', 'checks', 'people']) assert.ok(k in r.report, k);
+    assert.equal((await A('paths?study=2a', null, h)).locked, true);
+    assert.equal((await A('paths/pair?study=2a&pair=1', null, h)).status, 403);
+    assert.equal((await A('timing', null, h)).status, 200);
+  }
 });
 await test('who is this: superadmin only, with a reason, logged by person number only', async () => {
   assert.equal((await A('answers/who', { code: done.code })).status, 400);
@@ -219,6 +243,12 @@ await test('the debrief email is not sent while collection is open; after closin
   const m = sink.filter((x) => x.template === 'debrief' && x.to === 'full@example.test'); assert.equal(m.length, 1);
   assert.ok(!/rewarded|unrewarded|\barm\b/i.test(m[0].text));
   assert.equal((await A('debrief', {})).sent, 0);   // never twice
+});
+await test('closing collection turns the lock off: other roles get the raw export, and summaries by condition return', async () => {
+  assert.equal(mainLockOn(store), false);
+  assert.ok((await A('export/analysis.csv', null, RA)).text.includes(done.code));
+  const r = await A('pilot', null, RA); assert.equal(r.locked, false); assert.ok('arms' in r.report);
+  assert.notEqual((await A('paths?study=2a', null, RA)).locked, true);
 });
 await test('results: the decision summary uses on-screen attributes only and leaves out checks', () => {
   const s = decisionSummary(DESIGN, done.plan, done.ch);

@@ -64,5 +64,9 @@ export function pilotReport(design, all, { pilotOnly = true } = {}) {
   // Risk item (10 Dec): description only, never used in assignment, pay or any score. 11 = prefer not to say.
   const riskCell = (P) => { const v = P.map((p) => p.risk).filter((x) => Number.isInteger(x) && x >= 0 && x <= 10); return { people: P.length, answered: v.length, declined: P.filter((p) => p.risk === 11).length, median: v.length >= MIN_CELL ? med(v) : null, counts: v.length >= MIN_CELL ? Array.from({ length: 11 }, (_, i) => v.filter((x) => x === i).length) : null }; };
   const risk = Object.fromEntries([...new Set(people.map((p) => `${p.st}|${p.arm}`))].sort().map((k) => [k, riskCell(people.filter((p) => `${p.st}|${p.arm}` === k))]));
-  return { risk, people: people.length, byStudy: Object.fromEntries([...new Set(people.map((p) => p.study))].map((s) => [s, people.filter((p) => p.study === s).length])), timing, freq, carry, viz, shelf, agreement, arms };
+  // Attention checks (11 Dec, data quality): share passed, over everyone, never split by condition. In a check pair the better technology is the lower id.
+  const ckT = people.flatMap((p) => p.ch.filter((c) => c.check && Array.isArray(c.ids)).map((c) => (c.profileId === Math.min(...c.ids) ? 1 : 0)));
+  const ckP = people.filter((p) => p.ch.some((c) => c.check)).length;
+  const checks = ckP < MIN_CELL ? { suppressed: true, people: ckP, turns: ckT.length } : { passed: mean(ckT), people: ckP, turns: ckT.length, allPassed: people.filter((p) => p.ch.filter((c) => c.check && Array.isArray(c.ids)).every((c) => c.profileId === Math.min(...c.ids))).length };
+  return { checks, risk, people: people.length, byStudy: Object.fromEntries([...new Set(people.map((p) => p.study))].map((s) => [s, people.filter((p) => p.study === s).length])), timing, freq, carry, viz, shelf, agreement, arms };
 }

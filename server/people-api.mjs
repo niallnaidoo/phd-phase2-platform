@@ -16,43 +16,41 @@ import { GROUPS, STUDY_OF_GROUP, STATUSES, REMIND_GAP_DAYS, MAX_REMINDERS } from
 import { decisionSummary, share, groupMedians, RESULT_KEYS } from '../engine/results.js';
 import { EMAIL_TEXT } from './mail.mjs';
 
-// ---- the lock ----
+// ---- the lock (11 Dec addendum, Part G: replaces the 10 Dec rule) ----
+// Raw data: a superadmin may open any session and download the full raw export at any time, every time logged.
+// Other roles cannot open main-study answers or download the raw export while the lock is on.
+// Summaries by arm, round or presentation are hidden from every role, superadmin included, while the lock is on.
+// The lock is on while main collection is open: outcomeLock.main is set, at least one main-study session exists,
+// and collection has not been closed. Before main fieldwork starts, pilot summaries stay visible.
 export const collectionClosed = (store) => SET.fieldworkClosed === true || store.flag('collection_closed') === '1';
 export const phaseOf = (s) => s.state?.phase || PHASE;
 export const lockOn = (s) => { const L = SET.outcomeLock ?? { main: true, pilot: false }; return typeof L === 'boolean' ? L : L[phaseOf(s)] !== false && (L[phaseOf(s)] ?? phaseOf(s) === 'main'); };
-export const lockedFor = (store, s) => lockOn(s) && !collectionClosed(store) && store.flag('unlock:' + s.code) !== '1';
-// Answer keys that are ratings (outcomes): the recovery scores and the face-validity scores. Hidden under the lock.
-const RATING_KEY = /^(v\d|vs\d|u\d)/;
-// A copy of a session with outcomes taken out, for exports while the lock is on.
-export function redact(s) {
-  const st = s.state ? { ...s.state, choices: [], answers: Object.fromEntries(Object.entries(s.state.answers || {}).filter(([k]) => !RATING_KEY.test(k) && k !== 'rank' && k !== 'vizpref')), exit: undefined, agree: undefined } : s.state;
-  return { ...s, owed: null, pay: null, state: st, locked: true };
-}
-
-// Events that would show a choice, rating or amount keep their type and time but lose their detail under the lock.
-export const lockEvents = (ev) => ev.map((e) => (/lock|chose|choice|advance|rat|tick|prefer|earn|pay|panel|rank|exit|visual|score/i.test(e.type) ? { ...e, detail: '' } : e));
+// This session's answers are closed to roles other than superadmin.
+export const lockedFor = (store, s) => lockOn(s) && !collectionClosed(store);
+// The lock as a whole: main collection open with main-study data in hand.
+export const mainLockOn = (store) => !collectionClosed(store) && store.allSessions().some((s) => s.code && phaseOf(s) === 'main' && lockOn(s));
 // ---- one session's answers, in order ----
 const iso = (t) => (t ? new Date(t).toISOString() : '');
-export function answersOf(s, events, locked) {
+// Every answer, unredacted. Who may open it is decided by the caller (Part G).
+export function answersOf(s, events) {
   const A = s.state?.answers || {}, plan = s.state?.plan;
   const turns = (s.state?.choices || []).map((c) => {
     const tk = plan?.blocks?.[c.b]?.tasks?.[c.t], pair = tk ? DESIGN.rows[tk.row] : [];
     // Attention checks have one clearly better technology (the first of the pair); passing is a data-quality flag, so it stays visible.
     const base = { round: c.b + 1, turn: c.t + 1, weight: c.weight, presentation: c.presentation, check: Boolean(c.check), ms_to_lock: c.rt ?? null, panelsOpened: c.dwell || null, kindRead: c.kindRead || null, reflectedCard: Boolean(c.reflected) };
     if (c.check) base.checkPassed = c.profileId === Math.min(...pair);
-    if (locked) return { ...base, pairShown: c.ids || pair, choice: 'hidden (outcome lock)' };
     return { ...base, pairShown: c.ids || pair, choice: c.profileId, ratings: c.rates || null, ticks: c.picks || null, autoTicks: c.autoPicks || null, atLock: c.atLock || null, nextSteps: c.next || null, cardTarget: c.target ?? null, cardGets: c.gets ?? null };
   });
   const screening = Object.fromEntries(Object.entries(A).filter(([k]) => ['adult', 'role'].includes(k)));
   const profile = Object.fromEntries(Object.entries(A).filter(([k]) => /^(pa_|pt_|po_|pw_)/.test(k)));
-  const other = Object.fromEntries(Object.entries(A).filter(([k]) => !(k in screening) && !(k in profile) && k !== 'rank' && !k.startsWith('risk') && !(locked && RATING_KEY.test(k))));
+  const other = Object.fromEntries(Object.entries(A).filter(([k]) => !(k in screening) && !(k in profile) && k !== 'rank' && !k.startsWith('risk')));
   return {
-    code: s.code, study: s.study, stratum: s.stratum, stratum_corrected: s.stratum_corrected || null, status: s.status, phase: phaseOf(s), locked,
+    code: s.code, study: s.study, stratum: s.stratum, stratum_corrected: s.stratum_corrected || null, status: s.status, phase: phaseOf(s),
     started: iso(s.created_at), placed: iso(s.placed_at), finished: iso(s.finished_at), turnsDone: turns.length,
-    screening, turns, ranking: locked ? 'hidden (outcome lock)' : A.rank || null, risk: { risk_general: A.risk ?? null, risk_ms: s.state?.riskMs ?? null },
-    exit: locked ? 'hidden (outcome lock)' : s.state?.exit || null, profile, otherAnswers: other,
-    pay: locked ? 'hidden (outcome lock)' : s.pay || null,
-    events: (locked ? lockEvents(events) : events).map((e) => ({ seq: e.seq, at: e.at, type: e.type, detail: e.detail })),
+    screening, turns, ranking: A.rank || null, risk: { risk_general: A.risk ?? null, risk_ms: s.state?.riskMs ?? null },
+    exit: s.state?.exit || null, profile, otherAnswers: other,
+    pay: s.pay || null,
+    events: events.map((e) => ({ seq: e.seq, at: e.at, type: e.type, detail: e.detail })),
   };
 }
 export const answersCsv = (a) => { const rows = []; const walk = (pre, v) => { if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) walk(pre ? `${pre}.${k}` : k, x); else rows.push([pre, v]); }; walk('', a); return rows; };
@@ -176,21 +174,22 @@ export function peopleRoutes({ store, identity, mailer, now = () => Date.now(), 
     if (area === 'answers') {
       const qs = new URL(req.url, 'http://x').searchParams;
       if (req.method === 'GET' && !sub && !qs.get('code')) {
-        const list = store.allSessions().filter((s) => s.code).map((s) => ({ code: s.code, study: s.study, stratum: s.stratum, status: s.status, phase: phaseOf(s), turns: (s.state?.choices || []).length, locked: lockedFor(store, s), updated: s.updated_at }));
-        return json(200, { sessions: list, lockOn: list.some((x) => x.locked), closed: collectionClosed(store) }), true;
+        const list = store.allSessions().filter((s) => s.code).map((s) => ({ code: s.code, study: s.study, stratum: s.stratum, status: s.status, phase: phaseOf(s), turns: (s.state?.choices || []).length, locked: !SA && lockedFor(store, s), updated: s.updated_at }));
+        return json(200, { sessions: SA ? list : list.filter((x) => !x.locked), hidden: list.filter((x) => x.locked).length, lockOn: mainLockOn(store), superadmin: SA, closed: collectionClosed(store) }), true;
       }
-      if (req.method === 'POST' && (sub === 'unlock' || sub === 'who')) {
+      if (req.method === 'POST' && sub === 'who') {
         if (!SA) return deny(); const B = await body(); if (B === undefined) return true;
         const s = store.sessionByCode(String(B.code || '').toUpperCase()); if (!s) return json(404, { error: 'No session with that code.' }), true;
         if (!reason(B)) return json(400, { error: 'Give a reason. It goes in the audit log.' }), true;
-        if (sub === 'unlock') { store.setFlag('unlock:' + s.code, '1', u.name, now()); audit('lifted the outcome lock for one session', `${s.code}. Reason: ${reason(B)}`); return json(200, { ok: true }), true; }
         const p = identity?.personOfSession(s.id); audit('looked up who a session belongs to', `${s.code}${p ? ', person ' + p.id : ', no person linked'}. Reason: ${reason(B)}`);
         return json(200, p ? { id: p.id, email: p.email, first_name: p.first_name, last_name: p.last_name, organisation: p.organisation, group: p.group_reported } : { none: true }), true;
       }
       const code = String(qs.get('code') || '').toUpperCase(), s = store.sessionByCode(code);
       if (!s) return json(404, { error: 'No session with that code.' }), true;
-      const locked = lockedFor(store, s), a = answersOf(s, store.events(s.id), locked), fmt = qs.get('format');
-      audit(fmt ? 'downloaded one session’s answers' : 'viewed one session’s answers', `${code}${locked ? ' (outcome lock on)' : ''}${fmt ? ', ' + fmt : ''}`);
+      const fmt = qs.get('format');
+      if (!SA && lockedFor(store, s)) { audit('refused: one session’s answers (outcome lock)', code); return json(403, { error: 'While main collection is open, only a superadmin can open main-study answers.' }), true; }
+      const a = answersOf(s, store.events(s.id));
+      audit(fmt ? 'downloaded one session’s answers' : 'viewed one session’s answers', `${code}, ${phaseOf(s)}${fmt ? ', ' + fmt : ''}`);
       if (fmt === 'csv') { const { toCsv } = await import('./admin-api.mjs'); return send(200, toCsv(['item', 'value'], answersCsv(a)), { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': `attachment; filename="phase2-answers-${code}.csv"` }), true; }
       if (fmt === 'json') return send(200, JSON.stringify(a, null, 1), { 'content-type': 'application/json; charset=utf-8', 'content-disposition': `attachment; filename="phase2-answers-${code}.json"` }), true;
       return json(200, a), true;

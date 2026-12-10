@@ -16,7 +16,7 @@ import { timingSummary, pilotReport } from '../engine/report.js';
 import { pathTable, roundTable, pathSummary, personTurns, PATH_CODEBOOK, partners, pairKey, pairTurns, pairSummary, followByWeight, referenceRange } from '../engine/paths.js';
 import { exitPerson, exitTable, exitPersonCols, exitPersonRow, isExitKey, exitSummary, EXIT_CODEBOOK } from '../engine/exit-data.js';
 import { createHash } from 'node:crypto';
-import { peopleRoutes, lockedFor, redact, lockEvents, collectionClosed } from './people-api.mjs';
+import { peopleRoutes, mainLockOn, collectionClosed } from './people-api.mjs';
 import { normEmail } from './identity.mjs';
 
 const CAN = {
@@ -79,6 +79,9 @@ let closedProbe = () => false;
 const fieldworkClosed = () => SET.fieldworkClosed === true || closedProbe();
 export const pathsOpenFor = (s) => (s.state?.phase || PHASE) === 'pilot' || fieldworkClosed();
 const pathPeople = (sessions, study) => withPlan(sessions).filter((s) => s.status === 'finished' && s.state.choices?.length && pathsOpenFor(s) && (!study || s.study === study)).map((s) => ({ code: s.code, study: s.study, phase: s.state.phase || PHASE, st: s.stratum, arm: s.state.plan.arm, pair: s.state.plan.pair, ch: s.state.choices, rank: s.state.answers?.rank || [], exit: exitPerson(DESIGN, s.code, s.study, s.state) }));
+// The pilot report with every by-condition panel taken out (Part G). Kept: counts, timing, agreement attempts, attention checks.
+export const OUTCOME_PANELS = ['freq', 'carry', 'viz', 'shelf', 'arms', 'risk'];
+export const lockReport = (R) => ({ ...Object.fromEntries(Object.entries(R).filter(([k]) => !OUTCOME_PANELS.includes(k))), locked: true });
 export const reportPeople = (sessions) => withPlan(sessions).filter((s) => s.status === 'finished' && s.state.choices?.length).map((s) => ({ code: s.code, study: s.study, phase: s.state.phase || PHASE, st: s.stratum, arm: s.state.plan.arm, pair: s.state.plan.pair, freq: s.state.plan.ratingFreq || 'every', viz: s.state.plan.vizForm || 'radar', ch: s.state.choices, pageMs: s.state.pageMs || {}, agree: s.state.agree || {}, risk: s.state.answers?.risk ?? null }));
 export const pathsCsv = (sessions) => { const { cols, rows } = pathTable(DESIGN, pathPeople(sessions)); return toCsv(cols, rows); };
 export const pathsByRoundCsv = (sessions) => { const { cols, rows } = roundTable(DESIGN, pathPeople(sessions)); return toCsv(cols, rows); };
@@ -134,7 +137,7 @@ export function adminRoutes({ store, now = () => Date.now(), limit, secure, iden
     const deny = () => (json(403, { error: 'Your role cannot do this.' }), true);
     const [, , , area, sub] = path.split('/');
 
-    if (area === 'me') return json(200, { ...u, csrf: csrfOf(cookieOf(req)), otp: Boolean(identity && mailer), can: Object.keys(CAN).filter(may).filter((k) => k !== 'people' || identity) }), true;
+    if (area === 'me') return json(200, { ...u, lockOn: mainLockOn(store), csrf: csrfOf(cookieOf(req)), otp: Boolean(identity && mailer), can: Object.keys(CAN).filter(may).filter((k) => k !== 'people' || identity) }), true;
     if (['people', 'people-action', 'collection', 'debrief', 'answers'].includes(area)) {
       if (!may(area === 'answers' ? 'answers' : 'people')) return deny();
       const done = await people(req, res, path, { json, body, send }, u, area, sub); if (done !== false) return true;
@@ -173,11 +176,13 @@ export function adminRoutes({ store, now = () => Date.now(), limit, secure, iden
     }
     if (area === 'export') {
       if (!may('export')) return deny();
-      // Outcome lock: locked sessions keep their progress and timing but lose choices, ratings and pay in every file.
-      const S = store.allSessions().map((s) => (s.code && lockedFor(store, s) ? redact(s) : s)), files = { 'analysis.csv': () => analysisCsv(S), 'people.csv': () => peopleCsv(S), 'profile.csv': () => profileCsv(S), 'events.csv': () => eventsCsv(S, (id) => (S.find((x) => x.id === id)?.locked ? lockEvents(store.events(id)) : store.events(id))), 'codebook.csv': codebookCsv, 'exit.csv': () => exitCsv(S), 'paths.csv': () => pathsCsv(S), 'paths-by-round.csv': () => pathsByRoundCsv(S) };
+      // Part G (11 Dec): the raw export is whole for a superadmin at any time. Other roles get it only while the lock is off;
+      // the codebook (column meanings, no data) is always open. Keyed by session code; study.db holds no name or email.
+      const SA = u.role === 'superadmin';
+      if (!SA && sub !== 'codebook.csv' && mainLockOn(store)) { store.audit(u.name, 'refused: raw export (outcome lock)', sub, now()); return json(403, { error: 'While main collection is open, only a superadmin can download the raw export.' }), true; }
+      const S = store.allSessions(), files = { 'analysis.csv': () => analysisCsv(S), 'people.csv': () => peopleCsv(S), 'profile.csv': () => profileCsv(S), 'events.csv': () => eventsCsv(S, (id) => store.events(id)), 'codebook.csv': codebookCsv, 'exit.csv': () => exitCsv(S), 'paths.csv': () => pathsCsv(S), 'paths-by-round.csv': () => pathsByRoundCsv(S) };
       if (!files[sub]) return json(404, { error: 'Not found.' }), true;
-      const nLocked = S.filter((s) => s.locked).length;
-      store.audit(u.name, 'exported', sub + (nLocked ? ` (${nLocked} sessions under the outcome lock)` : ''), now());
+      store.audit(u.name, 'exported', sub + (SA && mainLockOn(store) ? ' (raw, superadmin, main collection open)' : ''), now());
       send(200, files[sub](), { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': `attachment; filename="phase2-${sub}"` });
       return true;
     }
@@ -192,8 +197,11 @@ export function adminRoutes({ store, now = () => Date.now(), limit, secure, iden
     // Part D timing and the pilot report (6 Dec): finished sessions, figures and counts only, no single person.
     if (area === 'timing' || area === 'pilot') {
       if (!may(area)) return deny();
-      const ppl = reportPeople(store.allSessions().filter((s) => area === 'timing' || !lockedFor(store, s)));
-      return json(200, area === 'timing' ? { timing: timingSummary(ppl) } : { report: pilotReport(DESIGN, ppl) }), true;
+      const ppl = reportPeople(store.allSessions());
+      if (area === 'timing') return json(200, { timing: timingSummary(ppl) }), true;
+      // Part G: while the lock is on, every panel that compares conditions is left out for every role; data quality stays.
+      const R = pilotReport(DESIGN, ppl);
+      return json(200, { report: mainLockOn(store) ? lockReport(R) : R, locked: mainLockOn(store) }), true;
     }
     if (area === 'paths') {
       if (!may('paths')) return deny();
@@ -207,11 +215,13 @@ export function adminRoutes({ store, now = () => Date.now(), limit, secure, iden
         return json(200, { code, stratum: s.stratum, arm: s.state.plan.arm, rank: s.state.answers?.rank || [], turns: personTurns(DESIGN, { ch: s.state.choices }), ...ref }), true;
       }
       if (sub === 'pair') {
+        if (mainLockOn(store)) return json(403, { error: 'While main collection is open, matched-pair comparisons are hidden for every role.' }), true;
         const key = String(q.get('pair') || ''), pp = pathPeople(S, study), m = partners(pp), a = [...m.keys()].find((p) => pairKey(p) === key && p.arm === 'rewarded'), b = a && m.get(a);
         if (!a || !b) return json(404, { error: 'No finished matched pair with that number that is open to this view.' }), true;
         store.audit(u.name, 'viewed a matched pair', key, now());
         return json(200, { key, codes: [a.code, b.code], ...pairTurns(DESIGN, a, b) }), true;
       }
+      if (mainLockOn(store)) return json(200, { locked: true, open: { pilot: false, main: false } }), true;   // Part G: summaries by arm hidden for every role
       return json(200, pathsSummary(S, study)), true;
     }
     return json(404, { error: 'Not found.' }), true;

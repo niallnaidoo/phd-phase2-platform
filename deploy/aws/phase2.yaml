@@ -94,6 +94,11 @@ Resources:
             Prefix: backups/
             ExpirationInDays: !Ref BackupRetentionDays
             NoncurrentVersionExpiration: { NoncurrentDays: 30 }
+          - Id: exports
+            Status: Enabled
+            Prefix: exports/
+            ExpirationInDays: !Ref BackupRetentionDays
+            NoncurrentVersionExpiration: { NoncurrentDays: 30 }
           - Id: identity-backups
             Status: Enabled
             Prefix: identity-backups/
@@ -145,6 +150,9 @@ Resources:
               - Effect: Allow
                 Action: ['kms:GenerateDataKey', 'kms:Decrypt']
                 Resource: !GetAtt BackupKey.Arn
+              - Effect: Allow
+                Action: 's3:PutObject'
+                Resource: !Sub '${Bucket.Arn}/exports/*'
               - Effect: Allow
                 Action: 's3:PutObject'
                 Resource: !Sub '${Bucket.Arn}/identity-backups/*'
@@ -285,7 +293,7 @@ Outputs:
     Description: Point the DNS A record for DomainName here, before the first deploy (Caddy needs it for the HTTPS certificate)
     Value: !Ref ElasticIP
   Bucket:
-    Description: Backups (backups/) and releases (releases/). Give this to deploy/aws/release.sh
+    Description: Backups (backups/), raw exports (exports/), people.db backups (identity-backups/) and releases (releases/). Give this to deploy/aws/release.sh and deploy/aws/pull.sh
     Value: !Ref Bucket
   ServerId:
     Description: Connect with Session Manager (EC2 console, Connect)
