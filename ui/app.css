@@ -432,3 +432,18 @@ table.review caption{text-align:left;font-weight:700;padding:0 0 8px}
 .shelf .slot{position:relative}.shelf .tno{position:absolute;left:3px;top:1px;font-size:10px;font-weight:700;line-height:1;color:var(--ink-2)}
 .shelfnames{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr;grid-auto-rows:15px;font-size:12px;line-height:15px;color:var(--ink-2);overflow-y:auto;min-height:30px;flex:1 1 0}.shelfnames li{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.shelfnames b{display:inline-block;width:16px;color:var(--ink)}
 .ratehint{display:flex;gap:16px;align-items:flex-start;border:2px solid var(--ink);border-radius:12px;padding:12px 16px;margin:0 0 10px;background:#fff;animation:fadein .2s both}.ratehint p{margin:4px 0 0;font-size:14px;line-height:1.4}.ratehint .btn{flex:none}
+/* Your decisions (10 Dec): one bar per kind of choice, the person's own counts only */
+.resrow{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(120px,1fr) auto;gap:12px;align-items:center}
+.resbar{height:14px;background:var(--line,#e5e5e5);border-radius:7px;overflow:hidden}
+.resbar span{display:block;height:100%;background:var(--ink,#111)}
+.resside{gap:16px}
+@media (max-width:640px){.resrow{grid-template-columns:1fr}}
+/* Risk item: 0 to 10 in one row, ends labelled underneath */
+.riskrow{gap:6px}.riskrow .opt{min-width:44px;justify-content:center}
+.riskends{max-width:640px}
+/* Sign-in and the console's People and Answers pages */
+.signin{max-width:440px}
+.codefield{font-size:24px;letter-spacing:.3em;text-align:center}
+.ptable td,.ptable th{white-space:nowrap}
+.lockbar{border-left:4px solid #b45309;padding:8px 12px;background:#fff7ed}
+pre.ans{white-space:pre-wrap;font-size:12px;max-height:480px;overflow:auto;background:#f7f7f7;padding:12px}

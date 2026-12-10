@@ -7,6 +7,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { makeServer } from '../server/server.mjs';
+import { csrfOf } from '../server/admin-api.mjs';
 import { openStore } from '../server/store.mjs';
 import { planFor, DESIGN, turnsFor, checkState } from '../server/study-api.mjs';
 import { payout } from '../engine/reward.js';
@@ -15,6 +16,9 @@ import { makeRng } from '../engine/rng.js';
 import { RANK_ITEMS } from '../engine/content.js';
 import { pickCases } from '../engine/exit.js';
 
+// The outcome lock (10 Dec) hides main-study choices while collection is open. These tests read exports as the
+// research team will after collection closes; the lock itself is tested in tests/identity.mjs.
+SET.outcomeLock = { main: false, pilot: false };
 const dir = mkdtempSync(join(tmpdir(), 'p2live-'));
 let clock = Date.UTC(2027, 0, 10);
 const store = openStore({ dir });
@@ -123,7 +127,8 @@ store.addUser('test-researcher', 'researcher', 'test-password-two');
 store.addUser('test-supervisor', 'supervisor', 'test-password-three');
 const login = async (name, password) => { const r = await P('/api/admin/login', { name, password }, null, { 'x-phase2': '1' }); return r.status === 200 ? r.headers.get('set-cookie').split(';')[0] : null; };
 const G = async (path, cookie) => { const r = await fetch(U + path, { headers: cookie ? { cookie } : {} }); return { status: r.status, text: await r.text(), type: r.headers.get('content-type') }; };
-const A = async (path, body, cookie) => P(path, body, null, { 'x-phase2': '1', cookie });
+// Every console POST carries the page's CSRF token (10 Dec); the console page gets it from /api/admin/me.
+const A = async (path, body, cookie) => P(path, body, null, { 'x-phase2': '1', cookie, ...(cookie ? { 'x-csrf': csrfOf(cookie.split('=')[1]) } : {}) });
 await test('console: sign-in needed; a wrong password is refused; the cookie cannot be read by scripts', async () => {
   assert.equal((await G('/api/admin/overview')).status, 401);
   assert.equal(await login('test-researcher', 'wrong-password-x'), null);

@@ -1,0 +1,31 @@
+{
+ "_about": "Email wording (10 Dec). Plain text only. {first_name}, {link}, {code}, {minutes}, {contact}, {study_name}, {payment_timing}, {explanation} and {comparison} are filled in when a message is sent. Ethics must approve these with the consent text. Until then: placeholder. The invitation and reminder say nothing about what the study tests, so people who have not taken part yet cannot learn it from a forwarded email.",
+ "placeholder": true,
+ "common": {
+  "study_name": "Technology Decisions Study",
+  "contact": "to be added",
+  "minutes": "about 70",
+  "footer": ["--", "Technology Decisions Study, Graduate School of Business, University of Cape Town.", "Questions: {contact}. You received this because you were invited to take part. If you do not want further emails, reply and say so."]
+ },
+ "invitation": {
+  "subject": "Invitation: {study_name}",
+  "body": ["Dear {first_name},", "", "You are invited to take part in a research study on how people choose which new technologies to take forward. It takes {minutes} minutes, online, and you are paid for taking part.", "", "To start, open this link and sign in with this email address. We send you a six-digit code each time; no password is needed:", "{link}", "", "You can stop at any time and carry on later by signing in again.", "", "Thank you."]
+ },
+ "reminder": {
+  "subject": "Reminder: {study_name}",
+  "body": ["Dear {first_name},", "", "A short reminder about the research study you were invited to. If you have started, signing in again takes you back to where you stopped.", "{link}", "", "If you have decided not to take part, you do not need to do anything. Thank you."]
+ },
+ "code": {
+  "subject": "Your sign-in code: {code}",
+  "body": ["Your sign-in code for the {study_name} is:", "", "{code}", "", "It works once, for 10 minutes. If you did not ask for it, you can ignore this email."]
+ },
+ "completion": {
+  "subject": "Thank you for taking part",
+  "body": ["Dear {first_name},", "", "Thank you for completing the {study_name}. {payment_timing}", "", "Please do not discuss the study with colleagues until it closes, as some have not taken part yet. Once it closes we will send you an explanation of what it studied."]
+ },
+ "debrief": {
+  "subject": "{study_name}: what it studied",
+  "body": ["Dear {first_name},", "", "The study has now closed. Thank you again for taking part.", "", "{explanation}", "", "{comparison}"]
+ },
+ "explanation": "PLACEHOLDER. The full explanation of the study's aims, written by the researcher and approved by ethics, goes here."
+}

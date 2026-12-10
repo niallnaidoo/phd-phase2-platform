@@ -23,8 +23,44 @@ Parameters:
     Type: Number
     Default: 30
     MinValue: 20
+  # Email sign-in (settings.json auth = "otp", 10 Dec). Leave MailFrom empty while the study uses invitation links.
+  MailFrom:
+    Type: String
+    Default: ''
+    Description: Sender address for study emails, on a domain verified in Amazon SES (e.g. study@your-domain). Empty = no email.
+  SesRegion:
+    Type: String
+    Default: af-south-1
+    Description: Region where SES has the verified sender and is out of the sandbox. af-south-1 keeps email processing in South Africa.
+  Superadmins:
+    Type: String
+    Default: ''
+    Description: The two superadmin addresses (principal investigator, PhD researcher), comma-separated. Not stored in the database.
+  PeopleRetentionDays:
+    Type: Number
+    Default: 1095
+    MinValue: 30
+    Description: Days a people.db backup is kept. Match the identity retention date in the ethics approval (1095 = three years, a placeholder).
+
+Conditions:
+  EmailOn: !Not [!Equals [!Ref MailFrom, '']]
 
 Resources:
+  # people.db (names, emails, the link to session codes) has its own key, so access to it can be granted and revoked apart from the study data.
+  PeopleKey:
+    Type: AWS::KMS::Key
+    Properties:
+      Description: Phase 2 people.db backups (identity only)
+      EnableKeyRotation: true
+      KeyPolicy:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: AccountAdmins
+            Effect: Allow
+            Principal: { AWS: !Sub 'arn:aws:iam::${AWS::AccountId}:root' }
+            Action: 'kms:*'
+            Resource: '*'
+
   BackupKey:
     Type: AWS::KMS::Key
     Properties:
@@ -57,6 +93,11 @@ Resources:
             Status: Enabled
             Prefix: backups/
             ExpirationInDays: !Ref BackupRetentionDays
+            NoncurrentVersionExpiration: { NoncurrentDays: 30 }
+          - Id: identity-backups
+            Status: Enabled
+            Prefix: identity-backups/
+            ExpirationInDays: !Ref PeopleRetentionDays
             NoncurrentVersionExpiration: { NoncurrentDays: 30 }
           - Id: releases
             Status: Enabled
@@ -104,6 +145,24 @@ Resources:
               - Effect: Allow
                 Action: ['kms:GenerateDataKey', 'kms:Decrypt']
                 Resource: !GetAtt BackupKey.Arn
+              - Effect: Allow
+                Action: 's3:PutObject'
+                Resource: !Sub '${Bucket.Arn}/identity-backups/*'
+              - Effect: Allow
+                Action: 'kms:GenerateDataKey'
+                Resource: !GetAtt PeopleKey.Arn
+        # Study emails only, and only from the study's sender address.
+        - !If
+          - EmailOn
+          - PolicyName: phase2-mail
+            PolicyDocument:
+              Version: '2012-10-17'
+              Statement:
+                - Effect: Allow
+                  Action: 'ses:SendEmail'
+                  Resource: '*'
+                  Condition: { StringEquals: { 'ses:FromAddress': !Ref MailFrom } }
+          - !Ref AWS::NoValue
 
   ServerProfile:
     Type: AWS::IAM::InstanceProfile
@@ -170,6 +229,12 @@ Resources:
             XDG_CACHE_HOME=/opt/whisper/cache
             PHASE2_BUCKET=${Bucket}
             PHASE2_KMS_KEY=${BackupKey.Arn}
+            PHASE2_PEOPLE_KMS_KEY=${PeopleKey.Arn}
+            PHASE2_PUBLIC_URL=https://${DomainName}
+            PHASE2_MAIL_TRANSPORT=ses
+            PHASE2_SES_REGION=${SesRegion}
+            PHASE2_MAIL_FROM=${MailFrom}
+            PHASE2_SUPERADMINS=${Superadmins}
             AWS_REGION=${AWS::Region}
             EOF
             chown root:phase2 /etc/phase2/env && chmod 640 /etc/phase2/env

@@ -4,7 +4,7 @@
 //   dist/console.html       the live researcher console (sign-in, invitations, payments, exports). Served by the study server.
 //   dist/Phase 2 Experiment Platform.html and dist/artifact.html   the reviewer prototype, as before, with its grey bar.
 // Each page holds only the files its entry file imports, in the order they need each other.
-import { participantGuard } from './tools/guard.mjs';
+import { participantGuard, settingsGuard } from './tools/guard.mjs';
 import { existsSync, readFileSync as rd, writeFileSync, mkdirSync } from 'node:fs';
 const root = new URL('.', import.meta.url), f = (p) => rd(new URL(p, root), 'utf8'), font = (p) => rd(new URL(p, root)).toString('base64');
 const strip = (s) => s.replace(/^import .*$/gm, '').replace(/^export (const|let|function|async function)/gm, '$1');
@@ -36,6 +36,7 @@ writeFileSync(new URL('dist/artifact.html', root), reviewer);
 writeFileSync(new URL('dist/Phase 2 Experiment Platform.html', root), `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>[hidden]{display:none!important}</style></head><body>${reviewer}</body></html>`);
 const text = JSON.parse(f('content/study-text.json'));
 participantGuard(JSON.parse(f('settings.json'))); // throws: no ratings or ticks before Lock in
+settingsGuard(JSON.parse(f('settings.json')));      // throws: email sign-in with no way to send the code, or a malformed lock
 const participant = doc(text.studyName, `<div id="app"></div><noscript><p style="padding:24px">This study needs JavaScript. Please turn it on, or use another browser.</p></noscript>${script('participant', served, 'ui/participant.js')}`);
 writeFileSync(new URL('dist/participant.html', root), participant);
 writeFileSync(new URL('dist/console.html', root), doc('Researcher console', `<div id="app"></div>${script('console', { logo: '', clips: {}, video: '', cues: [] }, 'ui/admin.js')}`));
@@ -43,7 +44,7 @@ writeFileSync(new URL('dist/console.html', root), doc('Researcher console', `<di
 // Placeholders still in use: fine for testing, not for fieldwork.
 const settings = JSON.parse(f('settings.json')), evidence = JSON.parse(f('content/evidence.json'));
 const exitScen = JSON.parse(f('content/exit-scenarios.json'));
-const left = [settings.placeholder && 'settings.json (rand amounts, quotas)', evidence.placeholder && 'content/evidence.json (evidence texts)', JSON.parse(f('content/next-steps.json')).placeholder && 'content/next-steps.json (next steps, until Phase 1)', text.placeholder && 'content/study-text.json (consent, ethics reference, contact, payment form)', settings.exitModule !== false && exitScen.placeholder && 'content/exit-scenarios.json (exit module scenarios, until Phase 1)', 'engine/design.js (Phase 1 profiles are generated stand-ins)'].filter(Boolean);
+const left = [settings.placeholder && 'settings.json (rand amounts, quotas)', evidence.placeholder && 'content/evidence.json (evidence texts)', JSON.parse(f('content/next-steps.json')).placeholder && 'content/next-steps.json (next steps, until Phase 1)', settings.auth === 'otp' && JSON.parse(f('content/email-text.json')).placeholder && 'content/email-text.json (email wording, for ethics)', text.placeholder && 'content/study-text.json (consent, ethics reference, contact, payment form)', settings.exitModule !== false && exitScen.placeholder && 'content/exit-scenarios.json (exit module scenarios, until Phase 1)', 'engine/design.js (Phase 1 profiles are generated stand-ins)'].filter(Boolean);
 const kb = (s) => Math.round(Buffer.byteLength(s) / 1024) + ' KB';
 console.log(`built: reviewer ${kb(reviewer)}, participant ${kb(participant)}, console ${kb(rd(new URL('dist/console.html', root), 'utf8'))}`);
 for (const leak of ['simdata', 'data-do="fill"', 'Reviewer controls', 'renderConsole', 'tourstart', 'Tour guide', 'REV.bar']) if (participant.includes(leak)) { console.error(`participant build holds reviewer code (${leak})`); process.exitCode = 1; }

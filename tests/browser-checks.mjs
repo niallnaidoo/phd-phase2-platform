@@ -159,8 +159,13 @@ await shot('console');
 check('console: sign in and see places by group', await E(`/Places by group/.test(document.body.textContent) && /Signed in as check-researcher/.test(document.body.textContent)`));
 await E(`document.querySelector('[data-do=tab][data-arg=export]').click()`); await sleep(400);
 check('console: exports listed', await E(`!!document.querySelector('a[href="/api/admin/export/analysis.csv"]')`));
+// Outcome lock (10 Dec): while main-study collection is open, the session's choices are left out of the analysis file;
+// a superadmin lifts the lock for one session (here set directly) or for all by closing collection.
+const lockedPage = await B.evaluate(`fetch('/api/admin/export/analysis.csv').then((r) => r.text())`);
+check('console: under the outcome lock the analysis file leaves the session out', !lockedPage.includes(S.code));
+store.setFlag('unlock:' + S.code, '1', 'check');
 const page = await B.evaluate(`fetch('/api/admin/export/analysis.csv').then((r) => r.text())`);
-check('console: the analysis file holds the finished session', page.includes(S.code) && !page.includes('9999000011'));
+check('console: with the lock lifted the analysis file holds the finished session', page.includes(S.code) && !page.includes('9999000011'));
 
 // ---- reviewer page still works ----
 B.errors.length = 0; await B.go(`${U}/review#study`); await sleep(800);

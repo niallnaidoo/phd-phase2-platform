@@ -61,5 +61,8 @@ export function pilotReport(design, all, { pilotOnly = true } = {}) {
   const agP = people.filter((p) => Object.keys(p.agree || {}).length);
   const agreement = agP.length < MIN_CELL ? { suppressed: true, people: agP.length } : { meanAttempts: mean(rounds.map((r) => r.attempts || 0)), firstTime: mean(rounds.map((r) => ((r.attempts || 0) <= 1 ? 1 : 0))), helpPerPerson: mean(agP.map((p) => Object.values(p.agree).reduce((a, r) => a + (r.help || 0), 0))), anyHelp: mean(agP.map((p) => (Object.values(p.agree).some((r) => r.help) ? 1 : 0))), people: agP.length, rounds: rounds.length };
   const ps = pairSummary(people), arms = ps.pairs * 2 < MIN_CELL ? { suppressed: true, pairs: ps.pairs, turns: ps.turns } : { share: ps.share, pairs: ps.pairs, turns: ps.turns, differ: ps.differ };
-  return { people: people.length, byStudy: Object.fromEntries([...new Set(people.map((p) => p.study))].map((s) => [s, people.filter((p) => p.study === s).length])), timing, freq, carry, viz, shelf, agreement, arms };
+  // Risk item (10 Dec): description only, never used in assignment, pay or any score. 11 = prefer not to say.
+  const riskCell = (P) => { const v = P.map((p) => p.risk).filter((x) => Number.isInteger(x) && x >= 0 && x <= 10); return { people: P.length, answered: v.length, declined: P.filter((p) => p.risk === 11).length, median: v.length >= MIN_CELL ? med(v) : null, counts: v.length >= MIN_CELL ? Array.from({ length: 11 }, (_, i) => v.filter((x) => x === i).length) : null }; };
+  const risk = Object.fromEntries([...new Set(people.map((p) => `${p.st}|${p.arm}`))].sort().map((k) => [k, riskCell(people.filter((p) => `${p.st}|${p.arm}` === k))]));
+  return { risk, people: people.length, byStudy: Object.fromEntries([...new Set(people.map((p) => p.study))].map((s) => [s, people.filter((p) => p.study === s).length])), timing, freq, carry, viz, shelf, agreement, arms };
 }

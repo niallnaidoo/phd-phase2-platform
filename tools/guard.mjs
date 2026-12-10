@@ -11,3 +11,16 @@ export function participantGuard(s) {
   for (const k of ['ratingSplit', 'vizSplit']) if (!['off', 'pilot', 'main'].includes(s[k] ?? 'pilot')) throw new Error(`participant build refused: ${k} must be off, pilot or main (is ${s[k]}).`);
   return true;
 }
+// Settings for email sign-in, the risk item and the outcome lock (10 Dec). npm run check runs this through the build.
+export function settingsGuard(s) {
+  const bad = [];
+  if (!['link', 'otp'].includes(s.auth ?? 'link')) bad.push(`auth must be "link" or "otp" (is ${s.auth})`);
+  if ((s.auth ?? 'link') === 'otp' && !['log', 'ses'].includes(s.mail?.transport)) bad.push('auth is "otp" but mail.transport is not set to "ses" or "log": nobody could get a sign-in code');
+  if (s.mail?.transport != null && !['log', 'ses'].includes(s.mail.transport)) bad.push(`mail.transport must be "ses" or "log" (is ${s.mail.transport})`);
+  if (s.riskItem != null && typeof s.riskItem !== 'boolean') bad.push('riskItem must be true or false');
+  const L = s.outcomeLock; if (L != null && typeof L !== 'boolean' && !(typeof L === 'object' && ['main', 'pilot'].every((k) => L[k] == null || typeof L[k] === 'boolean'))) bad.push('outcomeLock must be true, false, or { "main": true/false, "pilot": true/false }');
+  if (!['after_close', 'immediate'].includes(s.debriefRelease ?? 'after_close')) bad.push(`debriefRelease must be "after_close" or "immediate" (is ${s.debriefRelease})`);
+  if ((s.auth ?? 'link') === 'otp' && !Number.isFinite(Date.parse(s.identity?.retentionDate || ''))) bad.push('auth is "otp" but identity.retentionDate is not a date');
+  if (bad.length) throw new Error('settings.json refused:\n  - ' + bad.join('\n  - '));
+  return true;
+}

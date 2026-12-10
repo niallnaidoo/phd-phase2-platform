@@ -3,7 +3,10 @@
 //   assistant   fieldwork overview, payments (sees bank details, marks paid, which deletes them)
 //   researcher  fieldwork overview, invitations, exports, withdrawals, audit log
 //   supervisor  fieldwork overview, exports, audit log (read only)
+//   superadmin  (10 Dec) exactly the addresses in PHASE2_SUPERADMINS, signing in by emailed code: everything above except
+//               payments, plus the People page, who a session belongs to, and lifting the outcome lock
 // Every sign-in, export, view of bank details, payment and deletion goes in the audit log.
+// Every POST after sign-in also carries the page's CSRF token (x-csrf), on top of the same-origin check.
 import { STUDIES, DIMS, QUOTA, PHASE } from '../engine/config.js';
 import { analysisTable, CODEBOOK, RANK_CODEBOOK, covariates, rareFlags, personRankCols, personRank } from '../engine/export.js';
 import { PROFILE, PROFILE_COLS, profileRow, OFFICE_KEYS } from '../engine/content.js';
@@ -12,18 +15,26 @@ import { SET } from '../engine/config.js';
 import { timingSummary, pilotReport } from '../engine/report.js';
 import { pathTable, roundTable, pathSummary, personTurns, PATH_CODEBOOK, partners, pairKey, pairTurns, pairSummary, followByWeight, referenceRange } from '../engine/paths.js';
 import { exitPerson, exitTable, exitPersonCols, exitPersonRow, isExitKey, exitSummary, EXIT_CODEBOOK } from '../engine/exit-data.js';
+import { createHash } from 'node:crypto';
+import { peopleRoutes, lockedFor, redact, lockEvents, collectionClosed } from './people-api.mjs';
+import { normEmail } from './identity.mjs';
 
 const CAN = {
-  overview: ['assistant', 'researcher', 'supervisor'],
-  invites: ['researcher'],
+  overview: ['assistant', 'researcher', 'supervisor', 'superadmin'],
+  people: ['superadmin'],   // 10 Dec: names and email addresses; only when settings auth is otp
+  invites: ['researcher', 'superadmin'],
   payments: ['assistant'],
-  export: ['researcher', 'supervisor'],
-  withdraw: ['researcher'],
-  audit: ['researcher', 'supervisor'],
-  paths: ['researcher', 'supervisor'],   // decision paths: the research team only, never the assistant
-  timing: ['researcher', 'supervisor'],
-  pilot: ['researcher', 'supervisor'],   // pilot report (6 Dec): pilot sessions only
+  answers: ['researcher', 'supervisor', 'superadmin'],   // one session's answers, identity hidden
+  export: ['researcher', 'supervisor', 'superadmin'],
+  withdraw: ['researcher', 'superadmin'],
+  audit: ['researcher', 'supervisor', 'superadmin'],
+  paths: ['researcher', 'supervisor', 'superadmin'],   // decision paths: the research team only, never the assistant
+  timing: ['researcher', 'supervisor', 'superadmin'],
+  pilot: ['researcher', 'supervisor', 'superadmin'],   // pilot report (6 Dec): pilot sessions only
 };
+// A superadmin's console name: a fingerprint of the address, so study.db and the audit log never hold it.
+export const superadminName = (email) => 'superadmin-' + createHash('sha256').update(normEmail(email)).digest('hex').slice(0, 8);
+export const csrfOf = (cookie) => createHash('sha256').update('csrf|' + cookie).digest('hex').slice(0, 32);
 const LOGIN_HOURS = 8;
 const csvCell = (v) => { const s = v == null ? '' : String(v); return /^[=+\-@\t\r]/.test(s) && !/^-?\d/.test(s) ? `"'${s.replace(/"/g, '""')}"` : /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
 export const toCsv = (cols, rows) => [cols, ...rows].map((r) => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
@@ -38,39 +49,48 @@ export function analysisCsv(sessions) {
   const by = new Map(sessions.map((s) => [s.code, s]));
   return toCsv(['study', 'status', ...cols], rows.map((r) => [by.get(r[0]).study, by.get(r[0]).status, ...r]));
 }
+// Risk item (10 Dec): 0 to 10, blank if skipped or "prefer not to say" (11 on the page). risk_ms: from the page opening to the first answer.
+export const riskCols = (S) => { const v = S?.answers?.risk; return { risk_general: Number.isInteger(v) && v >= 0 && v <= 10 ? v : '', risk_ms: S?.riskMs ?? '' }; };
 export function profileCsv(sessions) {
-  const rows = withPlan(sessions).map((s) => ({ code: s.code, study: s.study, stratum: s.stratum, arm: s.state.plan.arm, ...profileRow(s.stratum, s.state.answers || {}) }));
+  const rows = withPlan(sessions).map((s) => ({ code: s.code, study: s.study, stratum: s.stratum, stratum_corrected: s.stratum_corrected || '', arm: s.state.plan.arm, ...profileRow(s.stratum, s.state.answers || {}), ...riskCols(s.state) }));
   const flags = rareFlags(rows.map((x) => (x.stratum === 'A' || x.stratum === 'P' ? x : {})), OFFICE_KEYS);
   rows.forEach((x, i) => { x.office_rare = x.stratum === 'A' || x.stratum === 'P' ? flags[i] : ''; });
-  const cols = ['code', 'study', 'stratum', 'arm', ...PROFILE_COLS, 'office_rare'];
+  const cols = ['code', 'study', 'stratum', 'stratum_corrected', 'arm', ...PROFILE_COLS, 'office_rare', 'risk_general', 'risk_ms'];
   return toCsv(cols, rows.map((x) => cols.map((c) => x[c])));
 }
 // One row per person: status, timings and the answers that are not choices (open answers, checks, comprehension).
 export function peopleCsv(sessions) {
-  const keys = [...new Set(withPlan(sessions).flatMap((s) => Object.keys(s.state.answers || {})))].filter((k) => k !== 'rank' && !isExitKey(k) && !PROFILE.some((p) => k === p.id || k === p.id + '_other' || k.startsWith(p.id + '.'))).sort();
-  const cols = ['code', 'study', 'stratum', 'arm', 'matched_pair', 'place', 'status', 'started', 'finished', 'minutes', 'owed_cents', 'pay_rule', 'paid', 'version', ...personRankCols(), ...exitPersonCols(), ...keys.map((k) => 'a_' + k)];
+  const keys = [...new Set(withPlan(sessions).flatMap((s) => Object.keys(s.state.answers || {})))].filter((k) => k !== 'rank' && k !== 'risk' && !isExitKey(k) && !PROFILE.some((p) => k === p.id || k === p.id + '_other' || k.startsWith(p.id + '.'))).sort();
+  const cols = ['code', 'study', 'stratum', 'stratum_corrected', 'arm', 'matched_pair', 'place', 'status', 'started', 'finished', 'minutes', 'owed_cents', 'pay_rule', 'paid', 'version', ...personRankCols(), ...exitPersonCols(), ...keys.map((k) => 'a_' + k)];
   const iso = (t) => (t ? new Date(t).toISOString() : '');
-  return toCsv(cols, withPlan(sessions).map((s) => [s.code, s.study, s.stratum, s.state.plan.arm, s.state.plan.pair, s.idx, s.status, iso(s.placed_at), iso(s.finished_at), s.finished_at ? Math.round((s.finished_at - s.placed_at) / 60000) : '', s.owed ?? '', s.pay?.rule || '', s.paid_at ? 1 : 0, s.state.version || 'full', ...personRank(rankOf(s.state)), ...exitPersonRow(exitPerson(DESIGN, s.code, s.study, s.state)), ...keys.map((k) => { const v = s.state.answers[k]; return Array.isArray(v) ? v.join('; ') : typeof v === 'boolean' ? (v ? 1 : 0) : v; })]));
+  return toCsv(cols, withPlan(sessions).map((s) => [s.code, s.study, s.stratum, s.stratum_corrected || '', s.state.plan.arm, s.state.plan.pair, s.idx, s.status, iso(s.placed_at), iso(s.finished_at), s.finished_at ? Math.round((s.finished_at - s.placed_at) / 60000) : '', s.owed ?? '', s.pay?.rule || '', s.paid_at ? 1 : 0, s.state.version || 'full', ...personRank(rankOf(s.state)), ...exitPersonRow(exitPerson(DESIGN, s.code, s.study, s.state)), ...keys.map((k) => { const v = s.state.answers[k]; return Array.isArray(v) ? v.join('; ') : typeof v === 'boolean' ? (v ? 1 : 0) : v; })]));
 }
 export function eventsCsv(sessions, eventsOf) {
   const rows = []; for (const s of withPlan(sessions)) for (const e of eventsOf(s.id)) rows.push([s.code, e.seq, e.t, e.at, e.type, e.detail]);
   return toCsv(['code', 'seq', 'ms_since_page_open', 'time', 'type', 'detail'], rows);
 }
-export const codebookCsv = () => toCsv(['column', 'meaning'], [['study', '2a or 2b'], ['status', 'started, active, finished, withdrawn, expired, full or ineligible'], ...Object.entries(CODEBOOK), ...Object.entries(RANK_CODEBOOK()), ...Object.entries(PATH_CODEBOOK), ...Object.entries(EXIT_CODEBOOK)]);
+export const codebookCsv = () => toCsv(['column', 'meaning'], [['study', '2a or 2b'], ['stratum_corrected', 'A group corrected by a superadmin after the person took a place (the arm and plan stay those of the recorded stratum); empty if never corrected'], ['risk_general', 'General willingness to take risks, 0 (not at all willing) to 10 (very willing); empty if skipped or prefer not to say. Never used in assignment or pay'], ['risk_ms', 'Milliseconds from the profile page opening to the first answer on the risk question'], ['locked', 'Exports made while the outcome lock is on leave out choices, ratings and pay for locked sessions (settings outcomeLock)'], ['status', 'started, active, finished, withdrawn, expired, full or ineligible'], ...Object.entries(CODEBOOK), ...Object.entries(RANK_CODEBOOK()), ...Object.entries(PATH_CODEBOOK), ...Object.entries(EXIT_CODEBOOK)]);
 // Exit module (6 Dec): one row per person, case and scenario.
 export const exitCsv = (sessions) => { const { cols, rows } = exitTable(withPlan(sessions).map((s) => exitPerson(DESIGN, s.code, s.study, s.state))); return toCsv(cols, rows); };
 // ---- decision paths (exploratory, 6 Dec): pilot data at any time, main-study data only once fieldwork is closed ----
 // settings.json fieldworkClosed. Finished sessions only, so a path is never read off a half-done session.
-export const pathsOpenFor = (s) => (s.state?.phase || PHASE) === 'pilot' || SET.fieldworkClosed === true;
+// Collection can also be closed from the console (superadmin, 10 Dec); adminRoutes points this at the stored switch.
+let closedProbe = () => false;
+const fieldworkClosed = () => SET.fieldworkClosed === true || closedProbe();
+export const pathsOpenFor = (s) => (s.state?.phase || PHASE) === 'pilot' || fieldworkClosed();
 const pathPeople = (sessions, study) => withPlan(sessions).filter((s) => s.status === 'finished' && s.state.choices?.length && pathsOpenFor(s) && (!study || s.study === study)).map((s) => ({ code: s.code, study: s.study, phase: s.state.phase || PHASE, st: s.stratum, arm: s.state.plan.arm, pair: s.state.plan.pair, ch: s.state.choices, rank: s.state.answers?.rank || [], exit: exitPerson(DESIGN, s.code, s.study, s.state) }));
-export const reportPeople = (sessions) => withPlan(sessions).filter((s) => s.status === 'finished' && s.state.choices?.length).map((s) => ({ code: s.code, study: s.study, phase: s.state.phase || PHASE, st: s.stratum, arm: s.state.plan.arm, pair: s.state.plan.pair, freq: s.state.plan.ratingFreq || 'every', viz: s.state.plan.vizForm || 'radar', ch: s.state.choices, pageMs: s.state.pageMs || {}, agree: s.state.agree || {} }));
+export const reportPeople = (sessions) => withPlan(sessions).filter((s) => s.status === 'finished' && s.state.choices?.length).map((s) => ({ code: s.code, study: s.study, phase: s.state.phase || PHASE, st: s.stratum, arm: s.state.plan.arm, pair: s.state.plan.pair, freq: s.state.plan.ratingFreq || 'every', viz: s.state.plan.vizForm || 'radar', ch: s.state.choices, pageMs: s.state.pageMs || {}, agree: s.state.agree || {}, risk: s.state.answers?.risk ?? null }));
 export const pathsCsv = (sessions) => { const { cols, rows } = pathTable(DESIGN, pathPeople(sessions)); return toCsv(cols, rows); };
 export const pathsByRoundCsv = (sessions) => { const { cols, rows } = roundTable(DESIGN, pathPeople(sessions)); return toCsv(cols, rows); };
-export const pathsSummary = (sessions, study) => { const pp = pathPeople(sessions, study); return { open: { pilot: true, main: SET.fieldworkClosed === true }, ...pathSummary(DESIGN, pp, { weights: STUDIES[study].weights, arms: STUDIES[study].arms }), pairs: pairSummary(pp), codes: pp.map((p) => ({ code: p.code, stratum: p.st, arm: p.arm, phase: p.phase })), exit: exitSummary(pp.map((p) => p.exit)) }; };
+export const pathsSummary = (sessions, study) => { const pp = pathPeople(sessions, study); return { open: { pilot: true, main: fieldworkClosed() }, ...pathSummary(DESIGN, pp, { weights: STUDIES[study].weights, arms: STUDIES[study].arms }), pairs: pairSummary(pp), codes: pp.map((p) => ({ code: p.code, stratum: p.st, arm: p.arm, phase: p.phase })), exit: exitSummary(pp.map((p) => p.exit)) }; };
 
-export function adminRoutes({ store, now = () => Date.now(), limit, secure }) {
+export function adminRoutes({ store, now = () => Date.now(), limit, secure, identity = null, mailer = null, superadmins = [], publicUrl = '' }) {
+  const SUPER = new Set(superadmins.map(superadminName));
+  closedProbe = () => collectionClosed(store);
+  const people = peopleRoutes({ store, identity, mailer, now, publicUrl });
   const cookieOf = (req) => (req.headers.cookie || '').split(/;\s*/).map((c) => c.split('=')).find(([k]) => k === 'p2c')?.[1] || '';
-  const userOf = (req) => { const t = cookieOf(req); return t ? store.login(t, now()) : null; };
+  // A superadmin whose address has left PHASE2_SUPERADMINS is signed out at once.
+  const userOf = (req) => { const t = cookieOf(req), u = t ? store.login(t, now()) : null; return u && (u.role !== 'superadmin' || SUPER.has(u.name)) ? u : null; };
   const setCookie = (req, val, maxAge) => `p2c=${val}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${maxAge}${secure(req) ? '; Secure' : ''}`;
 
   return async function handle(req, res, path, { json, body, ip, send }) {
@@ -80,21 +100,45 @@ export function adminRoutes({ store, now = () => Date.now(), limit, secure }) {
     if (path === '/api/admin/login' && req.method === 'POST') {
       if (!limit(ip, 'login', 10)) return json(429, { error: 'Too many tries. Please wait a minute.' }), true;
       const B = await body(); if (B === undefined) return true;
-      const u = store.checkPassword(String(B.name || '').slice(0, 80), String(B.password || '').slice(0, 200));
+      const c = store.checkPassword(String(B.name || '').slice(0, 80), String(B.password || '').slice(0, 200)), u = c && c.role !== 'superadmin' ? c : null;
       store.audit(u ? u.name : 'unknown', u ? 'signed in' : 'sign-in refused', u ? u.role : String(B.name || '').slice(0, 40), now());
       if (!u) return json(401, { error: 'That name and password do not match.' }), true;
       const t = store.newLogin(u.name, LOGIN_HOURS * 3600000, now());
       res.setHeader('set-cookie', setCookie(req, t, LOGIN_HOURS * 3600));
       return json(200, u), true;
     }
+    // Superadmins sign in with an emailed code. The answer to "send" is the same whether or not the address is a superadmin.
+    if (path === '/api/admin/otp/send' && req.method === 'POST') {
+      if (!limit(ip, 'otp-send', 10)) return json(429, { error: 'Too many tries. Please wait a minute.' }), true;
+      const B = await body(); if (B === undefined) return true;
+      const e = normEmail(B.email);
+      if (identity && mailer && SUPER.has(superadminName(e))) { const r = identity.issueCode(e, now()); if (r.code) mailer.send({ to: e, template: 'code', vars: { code: r.code } }).catch(() => {}); }
+      return json(200, { ok: true }), true;
+    }
+    if (path === '/api/admin/otp/verify' && req.method === 'POST') {
+      if (!limit(ip, 'otp-verify', 20)) return json(429, { error: 'Too many tries. Please wait a minute.' }), true;
+      const B = await body(); if (B === undefined) return true;
+      const e = normEmail(B.email), name = superadminName(e), ok = identity && SUPER.has(name) ? identity.checkCode(e, B.code, now()) : 'bad';
+      store.audit(ok === 'ok' ? name : 'unknown', ok === 'ok' ? 'signed in' : 'sign-in refused', ok === 'ok' ? 'superadmin, by email code' : 'email code', now());
+      if (ok !== 'ok') return json(ok === 'locked' ? 429 : 401, { error: ok === 'locked' ? 'Too many wrong codes. Please wait 15 minutes.' : 'That code is not right or has expired.' }), true;
+      store.ensureSuperadmin(name, now());
+      const t = store.newLogin(name, LOGIN_HOURS * 3600000, now());
+      res.setHeader('set-cookie', setCookie(req, t, LOGIN_HOURS * 3600));
+      return json(200, { name, role: 'superadmin', csrf: csrfOf(t) }), true;
+    }
     const u = userOf(req);
+    if (u && req.method === 'POST' && path !== '/api/admin/logout' && req.headers['x-csrf'] !== csrfOf(cookieOf(req))) return json(403, { error: 'Please reload the console.' }), true;
     if (path === '/api/admin/logout' && req.method === 'POST') { const t = cookieOf(req); if (t) store.logout(t); res.setHeader('set-cookie', setCookie(req, '', 0)); return json(200, { ok: true }), true; }
     if (!u) return json(401, { error: 'Please sign in.' }), true;
     const may = (what) => CAN[what].includes(u.role);
     const deny = () => (json(403, { error: 'Your role cannot do this.' }), true);
     const [, , , area, sub] = path.split('/');
 
-    if (area === 'me') return json(200, { ...u, can: Object.keys(CAN).filter(may) }), true;
+    if (area === 'me') return json(200, { ...u, csrf: csrfOf(cookieOf(req)), otp: Boolean(identity && mailer), can: Object.keys(CAN).filter(may).filter((k) => k !== 'people' || identity) }), true;
+    if (['people', 'people-action', 'collection', 'debrief', 'answers'].includes(area)) {
+      if (!may(area === 'answers' ? 'answers' : 'people')) return deny();
+      const done = await people(req, res, path, { json, body, send }, u, area, sub); if (done !== false) return true;
+    }
     if (area === 'overview') {
       if (!may('overview')) return deny();
       const counts = store.quotaCounts(), arms = store.armCounts();
@@ -129,9 +173,11 @@ export function adminRoutes({ store, now = () => Date.now(), limit, secure }) {
     }
     if (area === 'export') {
       if (!may('export')) return deny();
-      const S = store.allSessions(), files = { 'analysis.csv': () => analysisCsv(S), 'people.csv': () => peopleCsv(S), 'profile.csv': () => profileCsv(S), 'events.csv': () => eventsCsv(S, store.events), 'codebook.csv': codebookCsv, 'exit.csv': () => exitCsv(S), 'paths.csv': () => pathsCsv(S), 'paths-by-round.csv': () => pathsByRoundCsv(S) };
+      // Outcome lock: locked sessions keep their progress and timing but lose choices, ratings and pay in every file.
+      const S = store.allSessions().map((s) => (s.code && lockedFor(store, s) ? redact(s) : s)), files = { 'analysis.csv': () => analysisCsv(S), 'people.csv': () => peopleCsv(S), 'profile.csv': () => profileCsv(S), 'events.csv': () => eventsCsv(S, (id) => (S.find((x) => x.id === id)?.locked ? lockEvents(store.events(id)) : store.events(id))), 'codebook.csv': codebookCsv, 'exit.csv': () => exitCsv(S), 'paths.csv': () => pathsCsv(S), 'paths-by-round.csv': () => pathsByRoundCsv(S) };
       if (!files[sub]) return json(404, { error: 'Not found.' }), true;
-      store.audit(u.name, 'exported', sub, now());
+      const nLocked = S.filter((s) => s.locked).length;
+      store.audit(u.name, 'exported', sub + (nLocked ? ` (${nLocked} sessions under the outcome lock)` : ''), now());
       send(200, files[sub](), { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': `attachment; filename="phase2-${sub}"` });
       return true;
     }
@@ -146,7 +192,7 @@ export function adminRoutes({ store, now = () => Date.now(), limit, secure }) {
     // Part D timing and the pilot report (6 Dec): finished sessions, figures and counts only, no single person.
     if (area === 'timing' || area === 'pilot') {
       if (!may(area)) return deny();
-      const ppl = reportPeople(store.allSessions());
+      const ppl = reportPeople(store.allSessions().filter((s) => area === 'timing' || !lockedFor(store, s)));
       return json(200, area === 'timing' ? { timing: timingSummary(ppl) } : { report: pilotReport(DESIGN, ppl) }), true;
     }
     if (area === 'paths') {

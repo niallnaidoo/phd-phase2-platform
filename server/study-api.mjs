@@ -51,7 +51,8 @@ export const exitStarted = (state) => Object.keys(state?.exit?.ans || {}).length
 export const exitOpen = (study, state) => (state?.choices || []).length === turnsFor(study) && (study === '2b' || ['v0', 'v1', 'v2'].every((k) => state?.answers?.[k] != null));
 
 const ROUTES = ['/api/start', '/api/place', '/api/save', '/api/finish', '/api/payment', '/api/withdraw', '/api/ineligible'];
-export function studyRoutes({ store, now = () => Date.now(), limit }) {
+// hooks (10 Dec, email sign-in): placed(session, code), finished(session, pay), withdrew(session). Each may be left out.
+export function studyRoutes({ store, now = () => Date.now(), limit, hooks = {} }) {
   const bearer = (req, body) => { const h = req.headers.authorization || ''; return h.startsWith('Bearer ') ? h.slice(7).trim() : String(body?.token || ''); };
   const view = (s, token) => ({ token, study: s.study, status: s.status, rev: s.rev, state: s.state, code: s.code, pay: s.status === 'finished' ? s.pay : null, payment: s.code ? store.hasPayment(s.code) : false, rule: ruleFor(s.stratum), events: store.eventCount(s.id) });
   const live = (s) => s && (s.status === 'started' || s.status === 'active' || s.status === 'finished');
@@ -84,6 +85,7 @@ export function studyRoutes({ store, now = () => Date.now(), limit }) {
         if (r.full) { store.setStatus(s.id, 'full', now()); return json(200, { full: true }), true; }
         if (r.error) return json(409, { error: r.error }), true;
         if (r.stratum !== stratum) return json(409, { error: 'A place is already held for another group.' }), true;
+        if (!r.again) hooks.placed?.(s, r.code);
         return json(200, { index: r.index, code: planFor(s.study, stratum, r.index).code }), true;
       }
       // Saves the session. Old or repeated saves are ignored; events are kept once each.
@@ -119,6 +121,7 @@ export function studyRoutes({ store, now = () => Date.now(), limit }) {
         const pay = { ...payout(DESIGN, STUDIES[s.study], s.state.plan.arm, s.stratum, ch, drawn), rule };
         store.finish(s.id, pay, now());
         store.audit('participant', 'finished', `${s.code}, ${s.study} ${s.stratum}`, now());
+        try { await hooks.finished?.(s, pay); } catch (e) { console.error('after finishing:', e.message); }
         return json(200, { pay }), true;
       }
       // Payment details go to the separate store, keyed by the code only.
@@ -133,7 +136,7 @@ export function studyRoutes({ store, now = () => Date.now(), limit }) {
       }
       case '/api/withdraw': {
         const s = who(req, B); if (!s) return json(401, { error: 'unknown' }), true;
-        if (s.status === 'started' || s.status === 'active') { store.setStatus(s.id, 'withdrawn', now()); store.audit('participant', 'withdrew', s.code || 'before screening', now()); }
+        if (s.status === 'started' || s.status === 'active') { store.setStatus(s.id, 'withdrawn', now()); store.audit('participant', 'withdrew', s.code || 'before screening', now()); hooks.withdrew?.(s); }
         return json(200, { ok: true }), true;
       }
       // Screening said not eligible: the link closes, no place is used.

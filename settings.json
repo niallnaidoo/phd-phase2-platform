@@ -282,5 +282,25 @@
  "phase": "main",
  "_phase": "'main' or 'pilot'. Decision 5 Dec (design review item 2): the main study keeps the screen the same at every reward level. In the pilot, pilot.money turns the money features on (trCue, payPerProfile, and mirror at each break). The reviewer bar's Phase switch overrides this on one computer.",
  "viewsPage": true,
- "_viewsPage": "Study 2b. ON (Final Research Proposal, App. 9.11): the session closes with face-validity and usability items on the UHIRL as presented in the scored tasks, which feed Delphi Round 1."
+ "_viewsPage": "Study 2b. ON (Final Research Proposal, App. 9.11): the session closes with face-validity and usability items on the UHIRL as presented in the scored tasks, which feed Delphi Round 1.",
+ "riskItem": true,
+ "_riskItem": "Niall, 10 Dec. One general risk question (0 to 10, or prefer not to say) on the profile page, after every paid task and the ranking. Exported as risk_general and risk_ms; the pilot report shows its spread by group and arm. Never used in assignment, pay, any screen or any index. Wording: content/study-text.json riskItem, to be checked against the published source.",
+ "auth": "link",
+ "_auth": "Niall, 10 Dec. link: people enter by their invitation link, as before (kept for the pilot; nothing about who they are is held). otp: people are imported on the console's People page and sign in with their email address and a six-digit code sent by email. otp needs mail.transport and the ethics amendment for identified participation (README).",
+ "mail": {
+  "transport": "log",
+  "_transport": "log: messages are written to mail-log.jsonl in the data folder and nothing is sent (development). ses: Amazon SES; region and sender come from PHASE2_SES_REGION and PHASE2_MAIL_FROM on the server, never from this file."
+ },
+ "_superadmins": "Superadmin accounts are the email addresses in PHASE2_SUPERADMINS on the server (the principal investigator and the PhD researcher). They sign in with an emailed code. Only they can import or edit people, send email, see who a session belongs to, or lift the outcome lock. Never listed here.",
+ "outcomeLock": {
+  "main": true,
+  "pilot": false
+ },
+ "_outcomeLock": "Row M55 (no outcome data viewed before the stopping rule). While collection is open and the lock is on for a session's phase, choices, ratings and pay amounts are hidden on the console's Answers page and in every export, for every role. Progress, timing, attention checks and data-quality flags stay visible. A superadmin can lift it for one session with a reason (logged), or for everyone by closing collection.",
+ "debriefRelease": "after_close",
+ "_debriefRelease": "after_close: the full explanation of the study and the comparison with others are emailed only once collection is closed (a superadmin sends them from the People page). Participants see their own results at once.",
+ "identity": {
+  "retentionDate": "2028-12-31",
+  "_retentionDate": "PLACEHOLDER: the date in the ethics approval after which names, email addresses and the link to sessions are destroyed (npm run identity -- destroy-link)."
+ }
 }

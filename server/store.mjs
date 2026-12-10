@@ -35,18 +35,24 @@ CREATE TABLE IF NOT EXISTS events (session_id INTEGER NOT NULL REFERENCES sessio
 CREATE TABLE IF NOT EXISTS users (name TEXT PRIMARY KEY, role TEXT NOT NULL, salt TEXT NOT NULL, hash TEXT NOT NULL, created_at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS logins (token_hash TEXT PRIMARY KEY, name TEXT NOT NULL REFERENCES users(name) ON DELETE CASCADE, expires_at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS audit (id INTEGER PRIMARY KEY, at INTEGER NOT NULL, who TEXT NOT NULL, what TEXT NOT NULL, detail TEXT NOT NULL DEFAULT '');
+CREATE TABLE IF NOT EXISTS flags (key TEXT PRIMARY KEY, value TEXT NOT NULL, at INTEGER NOT NULL, who TEXT NOT NULL DEFAULT '');
 `;
 const PAY_SCHEMA = `
 PRAGMA journal_mode = WAL;
 CREATE TABLE IF NOT EXISTS payment_details (code TEXT PRIMARY KEY, fields TEXT NOT NULL, created_at INTEGER NOT NULL);
 `;
-export const ROLES = ['assistant', 'researcher', 'supervisor'];
+export const ROLES = ['assistant', 'researcher', 'supervisor'];   // set on the server with npm run users
+// superadmin (10 Dec) is never set by hand: it is exactly the email addresses in PHASE2_SUPERADMINS, signing in by emailed code.
+// Their row here is named by a fingerprint of the address (superadmin-1a2b3c4d), so study.db still holds no email address.
+export const ALL_ROLES = [...ROLES, 'superadmin'];
 
 export function openStore({ dir = defaultDir(), memory = false } = {}) {
   if (!memory) { mkdirSync(join(dir, 'payments'), { recursive: true, mode: 0o700 }); try { chmodSync(dir, 0o700); chmodSync(join(dir, 'payments'), 0o700); } catch {} }
   const db = new DatabaseSync(memory ? ':memory:' : join(dir, 'study.db'));
   const pdb = new DatabaseSync(memory ? ':memory:' : join(dir, 'payments', 'payments.db'));
   db.exec(STUDY_SCHEMA); pdb.exec(PAY_SCHEMA);
+  // 10 Dec: a corrected group after a place is taken (the arm and plan never change; exported as stratum_corrected).
+  if (!db.prepare('PRAGMA table_info(sessions)').all().some((c) => c.name === 'stratum_corrected')) db.exec('ALTER TABLE sessions ADD COLUMN stratum_corrected TEXT');
   const q = (sql) => db.prepare(sql), pq = (sql) => pdb.prepare(sql);
   const tx = (f) => { db.exec('BEGIN IMMEDIATE'); try { const r = f(); db.exec('COMMIT'); return r; } catch (e) { db.exec('ROLLBACK'); throw e; } };
   const row = (s) => (s ? { ...s, state: s.state ? JSON.parse(s.state) : null, pay: s.pay ? JSON.parse(s.pay) : null } : null);
@@ -76,6 +82,12 @@ export function openStore({ dir = defaultDir(), memory = false } = {}) {
     },
     sessionByToken(token) { return row(q('SELECT * FROM sessions WHERE token_hash = ?').get(hash(token))); },
     sessionByCode(code) { return row(q('SELECT * FROM sessions WHERE code = ?').get(code)); },
+    sessionById(id) { return row(q('SELECT * FROM sessions WHERE id = ?').get(Number(id))); },
+    // Email sign-in (10 Dec): a session with no invitation link. The person's identity stays in people.db.
+    createSession(study, now = Date.now()) { const token = newToken(); const id = Number(q('INSERT INTO sessions (token_hash, study, created_at, updated_at) VALUES (?,?,?,?)').run(hash(token), study, now, now).lastInsertRowid); return { id, token }; },
+    // Each sign-in gives the session a new link token; an older one stops working.
+    rotateToken(id) { const token = newToken(); q('UPDATE sessions SET token_hash = ? WHERE id = ?').run(hash(token), Number(id)); return token; },
+    setStratumCorrected(id, group) { return Number(q('UPDATE sessions SET stratum_corrected = ? WHERE id = ?').run(group, Number(id)).changes); },
 
     // ---- places in line and quotas ----
     // Frees every place held longer than expiryMs by a session that did not finish (setting sessionExpiryHours).
@@ -142,6 +154,7 @@ export function openStore({ dir = defaultDir(), memory = false } = {}) {
       const salt = randomBytes(16).toString('hex');
       q('INSERT INTO users (name, role, salt, hash, created_at) VALUES (?,?,?,?,?) ON CONFLICT(name) DO UPDATE SET role = excluded.role, salt = excluded.salt, hash = excluded.hash').run(name, role, salt, scryptSync(password, salt, 32).toString('hex'), now);
     },
+    ensureSuperadmin(name, now = Date.now()) { const salt = randomBytes(16).toString('hex'); q("INSERT INTO users (name, role, salt, hash, created_at) VALUES (?, 'superadmin', ?, ?, ?) ON CONFLICT(name) DO UPDATE SET role = 'superadmin'").run(name, salt, randomBytes(32).toString('hex'), now); },
     removeUser(name) { return q('DELETE FROM users WHERE name = ?').run(name).changes; },
     users() { return q('SELECT name, role, created_at FROM users ORDER BY name').all(); },
     checkPassword(name, password) {
@@ -155,6 +168,9 @@ export function openStore({ dir = defaultDir(), memory = false } = {}) {
 
     // ---- audit ----
     audit(who, what, detail = '', now = Date.now()) { q('INSERT INTO audit (at, who, what, detail) VALUES (?,?,?,?)').run(now, who, what, String(detail)); },
+    // Switches set from the console (collection closed, outcome lock lifted for one code), each logged with who set it.
+    setFlag(key, value, who, now = Date.now()) { q('INSERT INTO flags (key, value, at, who) VALUES (?,?,?,?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, at = excluded.at, who = excluded.who').run(key, String(value), now, who); },
+    flag(key) { return q('SELECT value FROM flags WHERE key = ?').get(key)?.value ?? null; },
     auditLog(limit = 500) { return q('SELECT at, who, what, detail FROM audit ORDER BY id DESC LIMIT ?').all(limit); },
 
     close() { db.close(); pdb.close(); },

@@ -172,5 +172,57 @@
    "bars": "Numbers and bars",
    "ladder": "Maturity ladder"
   }
+ },
+ "riskItem": {
+  "_todo": "TODO: check this wording, scale labels and order against the published source before fieldwork (Niall's specification, 10 Dec). It is never used in assignment, pay or any index.",
+  "q": "How willing are you, in general, to take risks?",
+  "low": "0 Not at all willing",
+  "high": "10 Very willing",
+  "pnts": "Prefer not to say",
+  "title": "One general question",
+  "help": "Choose a number from 0 to 10. Optional."
+ },
+ "results": {
+  "title": "Your decisions",
+  "intro": "How your paid choices went, in turns where the two technologies differed. There are no right answers, and this page does not change your pay.",
+  "tr": "You went with the more ready technology",
+  "value": "You went with the one stronger on the five value criteria (their average)",
+  "cost": "You went with the cheaper one",
+  "of": "in {with} of {of} turns",
+  "yourRank": "What you said mattered most",
+  "yourChoices": "What your choices went with most",
+  "display": "The display you preferred",
+  "note": "People often weigh things differently in practice from how they rank them."
+ },
+ "closing": {
+  "title": "Thank you",
+  "thanks": "Thank you for taking part. Your answers are saved.",
+  "payment": "PLACEHOLDER: when and how payment arrives, for example: payment is made by EFT within 30 days of the study closing.",
+  "researcher": "Researcher: to be added.",
+  "ethics": "Ethics committee: to be added.",
+  "noDiscuss": "Please do not discuss the study with colleagues until it closes, as some have not taken part yet. Once it closes, we will email you an explanation of what it studied.",
+  "launch": "You will be invited to the launch of the UHIRL Toolkit for technology transfer professionals.",
+  "launchTick": "Yes, email me the invitation",
+  "launchSaved": "Saved."
+ },
+ "signIn": {
+  "title": "Sign in",
+  "intro": "Enter the email address your invitation was sent to. We will email you a six-digit code. No password is needed.",
+  "email": "Email address",
+  "send": "Email me a code",
+  "sent": "If that address is on the study list, a code is on its way. It works once, for 10 minutes. Check your spam folder if it does not arrive.",
+  "code": "Six-digit code",
+  "verify": "Sign in",
+  "again": "Send a new code",
+  "bad": "That code is not right or has expired. Please try again, or ask for a new code.",
+  "locked": "Too many wrong codes. Please wait 15 minutes, then ask for a new code.",
+  "detailsTitle": "Your details",
+  "detailsIntro": "Please check these. You can change them until you start the study tasks.",
+  "detailsLocked": "These can no longer be changed here. If something is wrong, please ask the researcher for a correction.",
+  "first": "First name",
+  "last": "Last name",
+  "org": "Organisation",
+  "group": "Your group",
+  "myDetails": "My details"
  }
 }

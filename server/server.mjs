@@ -12,6 +12,11 @@ import { pathToFileURL } from 'node:url';
 import { openStore } from './store.mjs';
 import { studyRoutes } from './study-api.mjs';
 import { adminRoutes } from './admin-api.mjs';
+import { authRoutes } from './auth-api.mjs';
+import { identityHooks } from './people-api.mjs';
+import { openIdentity } from './identity.mjs';
+import { makeMailer } from './mail.mjs';
+import { defaultDir } from './store.mjs';
 
 const DIST = new URL('../dist/', import.meta.url), MEDIA = new URL('../media/', import.meta.url);
 const MAX_BYTES = 8 * 1024 * 1024;              // a two-minute answer is about 2 MB
@@ -62,13 +67,17 @@ const MEDIA_TYPES = { '.mp4': 'video/mp4', '.m4a': 'audio/mp4', '.mp3': 'audio/m
 //   hosts       host names it answers to (default: this computer only). On the AWS server: the study's web address.
 //   trustProxy  true when UCT's proxy or nginx ends HTTPS in front of it (it then reads X-Forwarded-Proto).
 //   reviewer    serve the reviewer page at /review too (never on the live server).
-export function makeServer({ engine = 'local', transcribe = null, key, base = 'https://api.elevenlabs.io', zeroRetention = false, fetchImpl = fetch, store = null, hosts = ['localhost', '127.0.0.1'], trustProxy = false, reviewer = !store, pages = DIST, media = MEDIA, now = () => Date.now(), rateLimit = true, whisperMax = 2 }) {
+//   identity, mailer, superadmins, auth, publicUrl   email sign-in (10 Dec): the people store, the mail sender, the
+//               superadmin addresses, 'link' or 'otp', and the address used in invitation emails.
+export function makeServer({ engine = 'local', transcribe = null, key, base = 'https://api.elevenlabs.io', zeroRetention = false, fetchImpl = fetch, store = null, hosts = ['localhost', '127.0.0.1'], trustProxy = false, reviewer = !store, pages = DIST, media = MEDIA, now = () => Date.now(), rateLimit = true, whisperMax = 2, identity = null, mailer = null, superadmins = [], auth = SETTINGS.auth || 'link', publicUrl = '', httpsOnly = false }) {
   const local = engine !== 'elevenlabs';
   let speaking = 0;   // recordings being turned into text right now; Whisper uses 1 to 2 GB of memory each
   const limit = rateLimit ? makeLimiter(now) : () => true;   // tests switch limits off to play hundreds of sessions
   const secure = (req) => Boolean(req.socket.encrypted) || (trustProxy && req.headers['x-forwarded-proto'] === 'https');
-  const study = store ? studyRoutes({ store, now, limit }) : null;
-  const admin = store ? adminRoutes({ store, now, limit, secure }) : null;
+  const hooks = store && identity ? identityHooks({ store, identity, mailer, now }) : {};
+  const study = store ? studyRoutes({ store, now, limit, hooks }) : null;
+  const admin = store ? adminRoutes({ store, now, limit, secure, identity, mailer, superadmins, publicUrl }) : null;
+  const signin = store ? authRoutes({ store, identity, mailer, now, limit, auth }) : null;
   const page = async (res, req, file) => {
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'permissions-policy': 'microphone=(self), camera=(), geolocation=()', 'referrer-policy': 'no-referrer', 'x-content-type-options': 'nosniff', 'content-security-policy': CSP, ...(secure(req) ? { 'strict-transport-security': 'max-age=31536000' } : {}) });
     res.end(await readFile(new URL(file, pages)));
@@ -80,6 +89,8 @@ export function makeServer({ engine = 'local', transcribe = null, key, base = 'h
       const host = (req.headers.host || '').replace(/:\d+$/, '').replace(/^\[|\]$/g, '');
       if (!hosts.includes(host)) return json(403, { error: 'This server does not answer to that address.' });
       const path = new URL(req.url, 'http://x').pathname;
+      // On the live server every request must have come over HTTPS (Caddy ends it); plain HTTP gets nothing but the health check.
+      if (httpsOnly && !secure(req) && path !== '/healthz') return json(403, { error: 'Use https.' });
       // Behind Caddy the client's address is the last one in X-Forwarded-For (the one Caddy added); earlier ones can be faked.
       const ip = trustProxy ? String(req.headers['x-forwarded-for'] || '').split(',').at(-1).trim() || req.socket.remoteAddress : req.socket.remoteAddress;
       // JSON bodies, at most 2 MB. Text/plain is accepted too, for the last save sent as a page closes.
@@ -101,6 +112,7 @@ export function makeServer({ engine = 'local', transcribe = null, key, base = 'h
       }
       const ctx = { json, body, ip, send };
       if (study && await study(req, res, path, ctx)) return;
+      if (signin && await signin(req, res, path, ctx)) return;
       if (admin && await admin(req, res, path, ctx)) return;
       if (req.method === 'GET' && path === '/api/voice') return json(200, local ? { ready: Boolean(transcribe), engine: 'local', model: transcribe?.model || '' } : { ready: Boolean(key), engine: 'elevenlabs', model: MODEL });
       if (req.method === 'POST' && path === '/api/transcribe') {
@@ -141,16 +153,30 @@ export function makeServer({ engine = 'local', transcribe = null, key, base = 'h
 }
 
 // npm start: the study server on this computer, with data in ~/.phase2-data (outside iCloud).
+// Email sign-in also needs: PHASE2_SUPERADMINS (two addresses), PHASE2_PUBLIC_URL (https://...), PHASE2_SES_REGION and PHASE2_MAIL_FROM.
 // On the AWS server (deploy/aws), set: PHASE2_DATA_DIR, PHASE2_HOSTS (its web address), PHASE2_TRUST_PROXY=1 behind Caddy, PORT, PHASE2_WHISPER_MAX.
 // PHASE2_PROTOTYPE=1 runs the old way: reviewer page and voice only, nothing stored.
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
   const env = process.env, engine = env.PHASE2_SPEECH || SETTINGS.speech?.engine || 'local', port = Number(env.PORT || 4824);
   const key = engine === 'elevenlabs' ? findKey() : '', transcribe = engine === 'elevenlabs' ? null : localWhisper();
-  const store = env.PHASE2_PROTOTYPE === '1' ? null : openStore();
   const live = env.NODE_ENV === 'production';
+  const store = env.PHASE2_PROTOTYPE === '1' ? null : openStore();
+  // Email sign-in (settings.json auth = "otp"). The server will not start half set up: it needs a mail transport, and SES needs its region and sender.
+  // The participant page is built with settings.json auth, so the server must agree with it: an env value can only confirm it.
+  if (env.PHASE2_AUTH && env.PHASE2_AUTH !== (SETTINGS.auth || 'link')) { console.error(`PHASE2_AUTH is "${env.PHASE2_AUTH}" but settings.json auth is "${SETTINGS.auth || 'link'}". Change settings.json, run npm run build, and start again.`); process.exit(1); }
+  const auth = SETTINGS.auth || 'link', transport = env.PHASE2_MAIL_TRANSPORT || SETTINGS.mail?.transport || '';
+  let identity = null, mailer = null;
+  if (store && auth === 'otp') {
+    if (!transport) { console.error('auth is "otp" but no mail transport is set (settings.json mail.transport or PHASE2_MAIL_TRANSPORT).'); process.exit(1); }
+    try { mailer = makeMailer({ transport, dir: env.PHASE2_DATA_DIR || defaultDir(), region: env.PHASE2_SES_REGION, from: env.PHASE2_MAIL_FROM }); } catch (e) { console.error(e.message); process.exit(1); }
+    if (live && transport !== 'ses') { console.error('On the live server email must go by SES (mail.transport "ses").'); process.exit(1); }
+    identity = openIdentity();
+  }
+  const superadmins = (env.PHASE2_SUPERADMINS || '').split(',').map((e) => e.trim()).filter(Boolean);
+  if (auth === 'otp' && superadmins.length !== 2) console.log(`Note: PHASE2_SUPERADMINS lists ${superadmins.length} address(es); the method expects two (the principal investigator and the PhD researcher).`);
   const hosts = (env.PHASE2_HOSTS || 'localhost,127.0.0.1').split(',').map((h) => h.trim()).filter(Boolean);
   for (const f of ['participant.html', 'console.html']) if (store && !existsSync(new URL(f, DIST))) console.log(`dist/${f} is missing. Run npm run build first.`);
-  makeServer({ engine, transcribe, key, zeroRetention: env.ELEVENLABS_ZERO_RETENTION === '1', store, hosts, trustProxy: env.PHASE2_TRUST_PROXY === '1', reviewer: !live, whisperMax: Number(env.PHASE2_WHISPER_MAX || 2) }).listen(port, env.PHASE2_LISTEN || '127.0.0.1', () => {
+  makeServer({ engine, transcribe, key, zeroRetention: env.ELEVENLABS_ZERO_RETENTION === '1', store, hosts, trustProxy: env.PHASE2_TRUST_PROXY === '1', reviewer: !live, whisperMax: Number(env.PHASE2_WHISPER_MAX || 2), identity, mailer, superadmins, auth, publicUrl: env.PHASE2_PUBLIC_URL || '', httpsOnly: live }).listen(port, env.PHASE2_LISTEN || '127.0.0.1', () => {
     console.log(`Open http://localhost:${port}${store ? '  (participant page; it needs an invitation link)' : ''}`);
     if (store) console.log(`Console: http://localhost:${port}/console${live ? '' : `   Reviewer page: http://localhost:${port}/review`}\nData: ${env.PHASE2_DATA_DIR || '~/.phase2-data'}`);
     console.log(engine === 'elevenlabs' ? (key ? 'Voice: on (ElevenLabs)' : 'Voice: example only. No ElevenLabs key is set yet.') : transcribe ? `Voice: on, ${transcribe.model} on this computer. Nothing leaves it.` : 'Voice: example only. Whisper was not found on this computer.');
